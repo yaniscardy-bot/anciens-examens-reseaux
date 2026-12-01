@@ -11,7 +11,7 @@ const chapOf = id => CHAPTERS.find(c => c.id === N[id].chap);
 /* ---------- vues et onglets ---------- */
 const VIEWS = [{id:'carte', label:'Carte', cc:'var(--ink)'}, {id:'couches', label:'Couches', cc:'var(--ink)'}]
   .concat(CHAPTERS.map(c => ({id:c.id, label:c.num+'. '+c.short, cc:c.cc})))
-  .concat([{id:'quiz', label:'Quiz', cc:'var(--accent)'}])
+  .concat([{id:'quiz', label:'Quiz', cc:'var(--accent)'}, {id:'flash', label:'Flashcards', cc:'var(--accent)'}])
   .concat([['e2024','Examen 2024'],['e2023','Examen 2023'],['blanc','Examen blanc'],['revoir','À revoir'],['methodes','Méthodes'],['carnet','Mon carnet']].map(([id,label]) => ({id, label, cc:'var(--ok)', x:true})));
 const mainEl = document.getElementById('main');
 const tabsEl = document.getElementById('tabs');
@@ -26,6 +26,7 @@ function render(id){
   if (id === 'carte') renderHome(mainEl);
   else if (id === 'couches') renderLayers(mainEl);
   else if (id === 'quiz') renderQuiz(mainEl);
+  else if (id === 'flash') { if (window.XFLASH) window.XFLASH.mount(mainEl); else mainEl.append(h('p', {class:'lede'}, 'Les flashcards n’ont pas pu se charger.')); }
   else if (VIEWS.find(v => v.id === id).x) { if (window.XEXAMS) window.XEXAMS.mount(mainEl, id); else mainEl.append(h('p', {class:'lede'}, 'Le module des anciens examens n’a pas pu se charger.')); }
   else renderChapter(mainEl, id);
   window.scrollTo(0, 0);
@@ -39,7 +40,8 @@ function renderChapter(main, id){
   const p = chapterProgress(id);
   main.append(h('div', {class:'view-head', style:{'--cc':c.cc}},
     h('div', {}, h('span', {class:'eyebrow'}, `Chapitre ${c.num} · ${c.src}`), h('h1', {}, c.title), h('p', {class:'lede'}, c.lede)),
-    h('div', {class:'progress', id:'chapProg'}, h('small', {}, `${p.done} / ${p.total} fiches maîtrisées`), h('div', {class:'bar'}, h('i', {style:{width:p.pct+'%'}})))));
+    h('div', {}, h('div', {class:'progress', id:'chapProg'}, h('small', {}, `${p.done} / ${p.total} fiches maîtrisées`), h('div', {class:'bar'}, h('i', {style:{width:p.pct+'%'}}))),
+      h('button', {class:'btn primary', style:{marginTop:'10px'}, onclick:() => { window.XFLASH_PRESET = id; go('flash'); }}, 'Réviser ce chapitre en flashcards'))));
   main.append(h('h2', {class:'section-title'}, 'Schémas interactifs'));
   const dg = h('div'); main.append(dg);
   DIAGRAMS[id](dg);

@@ -202,6 +202,7 @@ function renderHome(main){
     chs.append(h('button', {class:'chap', style:{'--cc':c.cc}, onclick:()=>go(c.id)}, h('span', {class:'eyebrow'}, 'Chapitre '+c.num), h('b', {}, c.title), h('span', {}, c.lede.split('.')[0]+'.'), h('div', {class:'bar'}, h('i', {style:{width:(p.pct)+'%'}}))));
   });
   chs.append(h('button', {class:'chap', style:{'--cc':'var(--accent)'}, onclick:()=>go('quiz')}, h('span', {class:'eyebrow'}, 'Entraînement'), h('b', {}, 'Quiz'), h('span', {}, 'Questions à choix multiple tirées des examens 2023 et 2024, avec corrigé expliqué.')));
+  chs.append(h('button', {class:'chap', style:{'--cc':'var(--accent)'}, onclick:()=>go('flash')}, h('span', {class:'eyebrow'}, 'Flashcards'), h('b', {}, '200 cartes, révision espacée'), h('span', {}, 'Glisse à droite si tu sais, à gauche si tu ne sais pas : chaque carte revient au bon moment.')));
   chs.append(h('button', {class:'chap', style:{'--cc':'var(--ok)'}, onclick:()=>go('e2024')}, h('span', {class:'eyebrow'}, 'Anciens examens'), h('b', {}, 'Examens 2023 et 2024'), h('span', {}, 'Chaque exercice mot pour mot : écris ta réponse, compare avec le corrigé détaillé, examen blanc chronométré.')));
   chs.append(h('button', {class:'chap', style:{'--cc':'var(--ok)'}, onclick:()=>go('carnet')}, h('span', {class:'eyebrow'}, 'Mon carnet'), h('b', {}, 'Mes réponses et corrections'), h('span', {}, 'Tout ce que tu as écrit : tes réponses, tes QCM ratés et tes notes perso.')));
   main.append(chs);
