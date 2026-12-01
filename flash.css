@@ -37,7 +37,7 @@
 .xf-prog{display:flex;align-items:center;gap:12px;width:100%;max-width:560px;font-family:var(--f-mono);font-size:13px}
 .xf-prog div{flex:1;height:6px;border-radius:4px;background:var(--surface-2);overflow:hidden}
 .xf-prog div i{display:block;height:100%;background:var(--accent);transition:width .3s}
-.xf-stage{position:relative;width:100%;max-width:560px;height:380px;perspective:1400px}
+.xf-stage{position:relative;width:100%;max-width:560px;height:470px;perspective:1400px}
 .xf-card{position:absolute;inset:0;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline:none;will-change:transform}
 .xf-card:active{cursor:grabbing}
 .xf-card:focus-visible .xf-face{box-shadow:0 0 0 3px var(--accent-soft),var(--shadow)}
@@ -72,7 +72,7 @@
  .xf-chip b{font-size:13.5px}
  .xf-start{padding:20px}
  .xf-big{font-size:42px}
- .xf-stage{height:420px}
+ .xf-stage{height:520px}
  .xf-face{padding:18px 18px}
  .xf-front h2,.xf-back h2{font-size:25px}
  .xf-def{font-size:16px}
@@ -81,3 +81,10 @@
 }
 @media (prefers-reduced-motion:reduce){.xf-inner,.xf-chip,.xf-prog div i{transition:none}}
 @media (max-width:640px){.xf-in .xf-chaps,.xf-in .lede{display:none}.xf-in .xf-head h1{margin-bottom:14px}}
+
+.xf-figwrap{margin:2px 0;padding:6px 4px;border-radius:10px;background:var(--surface);border:1px solid var(--line);flex:none}
+.xf-fig{display:block;width:100%;height:auto;max-height:190px}
+.xf-fig text{font-family:var(--f-body)}
+.notion-fig{margin:0 0 14px;padding:8px 6px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+.notion-fig svg{display:block;width:100%;max-width:480px;height:auto;margin:0 auto}
+.notion-fig svg text{font-family:var(--f-body)}

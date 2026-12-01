@@ -92,8 +92,10 @@ function draw() {
  const q = ST.dir === 'q';
  const front = q ? `<span class="xf-q">Qu’est-ce que c’est ?</span><h2>${esc(n.title)}</h2><span class="xf-tip">Explique-le avec tes mots, puis retourne la carte.</span>`
                  : `<span class="xf-q">Quelle notion ?</span><p class="xf-def">${esc(d[0])}</p><span class="xf-tip">Trouve le nom de la notion, puis retourne la carte.</span>`;
- const backFace = q ? `<span class="xf-q">En bref</span><p class="xf-def">${esc(d[0])}</p>${d[1] ? `<p class="xf-img"><b>En image :</b> ${esc(d[1])}</p>` : ''}<p class="xf-short">${esc(n.short)}</p>`
-                    : `<span class="xf-q">La notion</span><h2>${esc(n.title)}</h2>${d[1] ? `<p class="xf-img"><b>En image :</b> ${esc(d[1])}</p>` : ''}<p class="xf-short">${esc(n.short)}</p>`;
+ const fig = window.XFIGS ? window.XFIGS.get(id) : '';
+ const figHtml = fig ? `<div class="xf-figwrap">${fig}</div>` : '';
+ const backFace = q ? `<span class="xf-q">En bref</span><p class="xf-def">${esc(d[0])}</p>${figHtml}${d[1] ? `<p class="xf-img"><b>En image :</b> ${esc(d[1])}</p>` : ''}<p class="xf-short">${esc(n.short)}</p>`
+                    : `<span class="xf-q">La notion</span><h2>${esc(n.title)}</h2>${figHtml}${d[1] ? `<p class="xf-img"><b>En image :</b> ${esc(d[1])}</p>` : ''}<p class="xf-short">${esc(n.short)}</p>`;
  m.innerHTML = `<div class="xf-play"><div class="xf-prog"><span>${S.done} / ${S.total}</span><div><i style="width:${S.total ? S.done / S.total * 100 : 0}%"></i></div><span class="xf-ok">${S.good} ✓</span><span class="xf-ko">${S.bad} ✗</span></div>
   <div class="xf-stage">${next ? `<div class="xf-card xf-under" style="--cc:${chapOf(next).cc}"><div class="xf-face"></div></div>` : ''}
   <div class="xf-card${S.flipped ? ' flipped' : ''}" id="xfCard" style="--cc:${c.cc}" tabindex="0" aria-label="Carte : ${esc(n.title)}">

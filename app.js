@@ -86,6 +86,7 @@ function openNotion(id){
   dBody.append(...[
     h('div', {class:'tags'}, h('span', {class:'tag', style:{'--cc':c.cc}}, `Ch. ${c.num} · ${c.short}`), h('span', {class:'tag'}, n.group)),
     DEF[id] ? h('div', {class:'def'}, h('span', {class:'lbl'}, 'En bref'), DEF[id][0], DEF[id][1] ? h('span', {class:'img'}, h('b', {}, 'En image : '), DEF[id][1]) : null) : null,
+    (window.XFIGS && window.XFIGS.has(id)) ? h('div', {class:'notion-fig', html: window.XFIGS.get(id)}) : null,
     DEF[id] ? h('h4', {style:{fontFamily:'var(--f-display)', margin:'0 0 8px', fontSize:'14px'}}, 'En détail') : null,
     h('div', {class:'prose', html:n.body}),
     rel.length ? h('h4', {style:{fontFamily:'var(--f-display)', margin:'18px 0 8px', fontSize:'14px'}}, 'Notions liées') : null,
