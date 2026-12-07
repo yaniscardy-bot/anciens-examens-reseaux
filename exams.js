@@ -693,7 +693,7 @@ document.addEventListener('click', e => {
  if (t.dataset.qexp) { explainQcm(t.dataset.qexp); return; }
  if (t.dataset.call) { t.disabled = true; correctAll(t.dataset.call); return; }
  if (t.dataset.cf) { e.preventDefault(); CF = t.dataset.cf; render(); return; }
- if (t.dataset.goto) { const [ex, id] = t.dataset.goto.split('|'); OPEN[id] = true; PENDING = 'q-' + id; if (XR === ex) { render(); document.getElementById(PENDING)?.scrollIntoView(); PENDING = null; } else location.hash = ex; return; }
+ if (t.dataset.goto) { const [ex, id] = t.dataset.goto.split('|'); OPEN[id] = true; PENDING = 'q-' + id; if (XR === ex && location.hash.slice(1) === ex) { render(); document.getElementById(PENDING)?.scrollIntoView(); PENDING = null; } else location.hash = ex; return; }
  if (t.dataset.copy) { const st = $('#cpst'); try { navigator.clipboard.writeText(carnetText()).then(() => { if (st) st.textContent = 'Copié dans le presse-papiers.'; }, () => { if (st) st.textContent = 'Copie refusée par le navigateur.'; }); } catch(err) { if (st) st.textContent = 'Copie impossible ici.'; } return; }
  if (t.dataset.mark) { const id = t.dataset.id; S.mark[id] = S.mark[id] === t.dataset.mark ? undefined : t.dataset.mark; pushState(); rerenderQ(id); return; }
  if (t.dataset.grade !== undefined) { S.blanc.grades[t.dataset.id] = +t.dataset.grade; pushState(); render(); return; }
