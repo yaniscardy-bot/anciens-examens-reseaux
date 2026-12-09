@@ -133,6 +133,11 @@ const linkSVG = (labA, lab1, lab2) => `<svg viewBox="0 0 620 130" width="620" ro
  <text class="g-w" x="438" y="44">${lab2[0]}</text><text class="g-w" x="438" y="98">${lab2[1]}</text>
  <text class="g-w" x="310" y="122">store-and-forward</text></svg>`;
 const FIG = {
+ dij23g: () => gsvg(GR.dij23, {aria:'Réseau de routeurs R1 à R8 avec coûts'}),
+ dij24g: () => gsvg(GR.dij24, {aria:'Plan de la ville avec coûts des rues'}),
+ dfs23g: () => gsvg(GR.dfs23, {aria:'Graphe orienté A à H'}),
+ dfs24g: () => gsvg(GR.dfs24, {aria:'Graphe orienté A à G'}),
+ kru23g: () => gsvg(GR.kru23, {aria:'Graphe pondéré de 9 nœuds'}),
  club: () => gsvg(GR.club, {aria:'Club de cryptographie, Alice, Bob, Trudy'}),
  asb: () => linkSVG('', ['d1 = 1000 km','R1 = 2 Mbps'], ['d2 = 500 km','R2 = 4 Mbps']),
  asb24: () => linkSVG('', ['R1',''], ['R2','']),
