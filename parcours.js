@@ -14,11 +14,18 @@ function graph(o){
   let s = `<svg viewBox="0 0 ${w} ${hgt}" class="pc-svg" role="img" aria-label="${esc(o.label||'Graphe')}">`;
   if (dir) s += `<defs><marker id="pa${o.mid||''}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker></defs>`;
   edges.forEach(e => {
-    const [a,b,wt,cls] = e, A = nodes[a], B = nodes[b];
+    const [a,b,wt,cls,off=0] = e, A = nodes[a], B = nodes[b];
     const dx = B[0]-A[0], dy = B[1]-A[1], L = Math.hypot(dx,dy), r = 15;
-    const x1 = A[0]+dx/L*r, y1 = A[1]+dy/L*r, x2 = B[0]-dx/L*(r+(dir?2:0)), y2 = B[1]-dy/L*(r+(dir?2:0));
     const on = hl[a+b] || hl[b+a] || cls === 'hl';
-    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on?col:'var(--ink)'}" stroke-width="${on?3.2:1.6}" ${cls==='dash'?'stroke-dasharray="5 4" opacity=".55"':''} ${dir?`marker-end="url(#pa${o.mid||''})"`:''}/>`;
+    const attr = `fill="none" stroke="${on?col:'var(--ink)'}" stroke-width="${on?3.2:1.6}" ${cls==='dash'?'stroke-dasharray="5 4"':''} ${dir?`marker-end="url(#pa${o.mid||''})"`:''}`;
+    if (off) { const cx = (A[0]+B[0])/2 - dy/L*off, cy = (A[1]+B[1])/2 + dx/L*off;
+      const tr = (X,Y,r2) => { const vx = cx-X, vy = cy-Y, l = Math.hypot(vx,vy); return [X+vx/l*r2, Y+vy/l*r2]; };
+      const p1 = tr(A[0],A[1],r), p2 = tr(B[0],B[1],r+(dir?2:0));
+      s += `<path d="M${p1[0].toFixed(1)} ${p1[1].toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}" ${attr}/>`;
+    } else {
+      const x1 = A[0]+dx/L*r, y1 = A[1]+dy/L*r, x2 = B[0]-dx/L*(r+(dir?2:0)), y2 = B[1]-dy/L*(r+(dir?2:0));
+      s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${attr}/>`;
+    }
     if (wt != null && wt !== '') { const mx = (A[0]+B[0])/2, my = (A[1]+B[1])/2, nx = -dy/L*11, ny = dx/L*11;
       s += `<rect x="${mx+nx-10}" y="${my+ny-9}" width="20" height="17" rx="5" fill="var(--surface)" stroke="var(--line)"/><text x="${mx+nx}" y="${my+ny+4}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${wt}</text>`; }
   });
@@ -110,7 +117,7 @@ const M = [
  method:['Écris la liste d’adjacence en ordre alphabétique.','DFS : avance toujours vers le premier voisin pas encore vu ; note d en arrivant et f quand tous les voisins sont traités.','Classe chaque arête au moment où tu l’examines (blanc / gris / noir).','BFS : file d’attente, note l’ordre et la distance de chaque sommet.'],
  figs:['dfs'],
  mini:{q:`Graphe <b>orienté</b>, listes d’adjacence en ordre alphabétique : A→B, A→C, A→D, B→C, B→E, C→A, D→C. On part de <b>A</b>.`,
-  svg:graph({w:320,hgt:170,dir:true,mid:'d1',label:'Graphe orienté du mini-exercice',nodes:{A:[60,40],B:[170,40],C:[170,135],D:[60,135],E:[280,40]},edges:[['A','B'],['A','C'],['A','D'],['B','C'],['B','E'],['C','A','','dash'],['D','C']]}),
+  svg:graph({w:320,hgt:170,dir:true,mid:'d1',label:'Graphe orienté du mini-exercice',nodes:{A:[60,40],B:[170,40],C:[170,135],D:[60,135],E:[280,40]},edges:[['A','B'],['A','C','','',16],['A','D'],['B','C'],['B','E'],['C','A','','',16],['D','C']]}),
   inputs:[
    {l:'Ordre de découverte du DFS', txt:['abced'], ph:'ex. ADBCE'},
    {l:'Temps d/f de E', txt:['5/6'], ph:'ex. 3/8'},
