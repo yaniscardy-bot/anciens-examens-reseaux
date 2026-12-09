@@ -111,7 +111,7 @@ document.getElementById('dClose').onclick = closeNotion;
 scrim.onclick = closeNotion;
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape'){ if (!resultsEl.hidden){ resultsEl.hidden = true; return; } if (!drawer.hidden) closeNotion(); }
-  if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && !e.metaKey && !e.ctrlKey){ e.preventDefault(); qEl.focus(); }
+  if (e.key === '/' && !(document.activeElement && (document.activeElement.closest('input, textarea, select, [contenteditable]'))) && !e.metaKey && !e.ctrlKey){ e.preventDefault(); qEl.focus(); }
 });
 
 /* ---------- recherche ---------- */
