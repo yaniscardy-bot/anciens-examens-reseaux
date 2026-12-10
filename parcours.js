@@ -199,6 +199,71 @@ const M = [
    `C ensuite : ${G('10.0.5.128/27')} (5.128 à 5.159). Il reste de la place après.`],
   piege:'Placer A (128) avant B (256) : B ne serait plus aligné sur un multiple de 256.'},
  exam:[['e2023','23-5-2','2023 · ex. 5.2','3 pts']]},
+
+{id:'cks', cc:'var(--c-tr)', min:15, title:'Checksum UDP (complément à 1)', notion:'checksum',
+ theory:`<p>La checksum sert à ${B('détecter les erreurs')} de bits. Calcul en 3 temps sur des mots de 8 bits (16 à l’examen réel, même logique) :</p>
+  <ul><li>${B('1. Additionne')} les mots en binaire.</li>
+  <li>${O('2. Wraparound')} : s’il sort une ${O('retenue')} à gauche (9ᵉ bit), tu l’enlèves et tu ${O('ajoutes 1 à droite')}.</li>
+  <li>${G('3. Inverse')} chaque bit (complément à 1) → c’est la ${G('checksum')}.</li></ul>
+  <p>Vérif du destinataire : somme + checksum = ${G('11111111')}. Un seul 0 → erreur détectée.</p>`,
+ method:['Pose l’addition bit par bit, de droite à gauche (1+1 = 0 retenue 1 ; 1+1+1 = 1 retenue 1).','Retenue finale ? Enlève-la et ajoute 1 au résultat.','Inverse tous les bits.','Vérifie : somme + checksum doit donner que des 1.'],
+ figs:['checksum'],
+ mini:{q:`Payload : <b>10110101</b> et <b>01101100</b>. Trouve la checksum.`,
+  inputs:[
+   {l:'Somme brute (9 bits, avec la retenue)', txt:['100100001'], ph:'ex. 1xxxxxxxx'},
+   {l:'Somme après wraparound (8 bits)', txt:['00100010'], ph:'8 bits'},
+   {l:'Checksum (8 bits)', txt:['11011101'], ph:'8 bits'}],
+  sol:[`10110101 (181) + 01101100 (108) = ${B('100100001')} (289) → 9 bits, une retenue sort.`,
+   `Wraparound : 00100001 + 1 = ${O('00100010')}.`,
+   `On inverse chaque bit : ${G('11011101')}.`,
+   `Vérif : 00100010 + 11011101 = 11111111 ✓`],
+  piege:'Oublier le wraparound, ou rendre la somme sans l’inverser.'},
+ exam:[['e2023','23-4-1','2023 · ex. 4.1','2 pts'],['e2024','24-2-3','2024 · ex. 2.3','1,5 pt']]},
+
+{id:'seq', cc:'var(--c-tr)', min:30, title:'Numéros seq / ack TCP', notion:'seq-ack',
+ theory:`<p>TCP numérote des ${B('octets')}, pas des paquets.</p>
+  <ul><li>${B('Seq')} = numéro du ${B('premier octet')} que j’envoie.</li>
+  <li>${G('Ack')} = numéro du ${G('prochain octet que j’attends')} de l’autre = son Seq + ce qu’il m’a envoyé.</li>
+  <li>${O('SYN et FIN comptent pour 1')} (comme 1 octet fantôme). Un ACK seul sans données compte pour ${R('0')}.</li>
+  <li>Une ${O('retransmission')} est une copie identique (mêmes Seq / Ack).</li></ul>
+  <p>Règle magique : ${G('mon prochain Seq = le dernier Ack que l’autre m’a envoyé')}.</p>`,
+ method:['Écris les 2 colonnes Client / Serveur et une ligne par segment.','Pour chaque segment : Seq = dernier Ack reçu de l’autre (ou ISN au début).','Ack = Seq de l’autre + ses octets (+1 si SYN ou FIN).','Nomme chaque étape (demande de connexion, requête, réponse, fermeture…).'],
+ figs:['tcp-segment','seq-ack','handshake'],
+ mini:{q:`SYN client : Seq = 40, Ack = 0. Le serveur choisit Seq = 70. Puis le client envoie 30 octets, le serveur répond avec 200 octets, le client acquitte en fermant (FIN), le serveur ferme à son tour.`,
+  inputs:[
+   {l:'Ack du SYN+ACK du serveur', num:41},
+   {l:'Ack de la réponse du serveur (200 octets)', num:71},
+   {l:'Seq du FIN du client', num:71},
+   {l:'Ack du FIN du client', num:271},
+   {l:'Ack du dernier ACK du client (après le FIN du serveur)', num:272}],
+  sol:[`SYN+ACK : Seq = 70, Ack = 40 + 1 = ${G('41')} (le SYN compte pour 1).`,
+   `ACK client : Seq = 41, Ack = 71. Requête 30 octets : Seq = 41, Ack = 71 (l’ACK seul n’a rien consommé).`,
+   `Réponse serveur : Seq = 71, Ack = 41 + 30 = ${G('71')}.`,
+   `FIN client : Seq = ${B('71')}, Ack = 71 + 200 = ${G('271')}. FIN serveur : Seq = 271, Ack = 71 + 1 = 72.`,
+   `Dernier ACK client : Seq = 72, Ack = 271 + 1 = ${G('272')}.`],
+  piege:'Faire +1 pour un ACK sans données, ou oublier le +1 du SYN / FIN.'},
+ exam:[['e2023','23-4-2','2023 · ex. 4.2','5 pts'],['e2024','24-2-6','2024 · ex. 2.6','4,5 pts']]},
+
+{id:'adj', cc:'var(--c-gr)', min:20, title:'Liste et matrice d’adjacence', notion:'matrice-adjacence',
+ theory:`<ul><li>${B('Liste d’adjacence')} : pour chaque nœud, la liste de ses voisins. 2 : {1, 3} veut dire 2 est relié à 1 et à 3.</li>
+  <li>${B('Matrice')} : case (i, j) = ${G('1')} si i et j sont reliés, ${R('0')} sinon. Dans un graphe ${B('pondéré')}, la case contient le ${B('poids')} (∞ = pas d’arête).</li>
+  <li>${O('Matrice symétrique')} (A<sub>ij</sub> = A<sub>ji</sub>) → le graphe ${O('peut être non orienté')}.</li>
+  <li>${B('Degré')} d’un nœud = nombre de 1 sur sa ligne. ${B('Nombre d’arêtes')} (non orienté) = somme des degrés ÷ 2.</li>
+  <li>Avantage de la liste : ${G('prend moins de place')} quand le graphe a peu d’arêtes (pas de stockage des 0).</li></ul>`,
+ method:['Liste → matrice : pour chaque ligne i, mets 1 dans les colonnes de ses voisins.','Matrice → graphe : lis la moitié au-dessus de la diagonale, chaque case non nulle (≠ ∞) = une arête.','Teste la symétrie pour orienté / non orienté.'],
+ figs:['matrice-adjacence','liste-adjacence'],
+ mini:{q:`Liste d’adjacence : 1 : {2, 3} · 2 : {1, 3, 4} · 3 : {1, 2} · 4 : {2}.`,
+  inputs:[
+   {l:'Ligne 2 de la matrice (4 chiffres)', txt:['1011'], ph:'ex. 0 1 0 0'},
+   {l:'Degré du nœud 2', num:3},
+   {l:'Nombre d’arêtes', num:4},
+   {l:'La matrice est-elle symétrique ?', sel:['Oui','Non'], a:'Oui'}],
+  sol:[`Ligne 2 : voisins 1, 3, 4 → ${G('1 0 1 1')} (0 sur la diagonale, pas de boucle).`,
+   `Degré de 2 = nombre de 1 = ${B('3')}.`,
+   `Degrés : 2 + 3 + 2 + 1 = 8 → 8 ÷ 2 = ${B('4')} arêtes (1–2, 1–3, 2–3, 2–4).`,
+   `Chaque voisin apparaît des deux côtés → ${O('symétrique')} → non orienté.`],
+  piege:'Compter chaque arête deux fois (oublier le ÷ 2).'},
+ exam:[['e2024','24-4-1a','2024 · ex. 4.1 (a–c)','4 pts'],['e2023','23-7-1','2023 · ex. 7.1','2 pts']]},
 ];
 /* ---------- Théorie : chapitres 1 à 6 ---------- */
 const SEL = (l, opts, a) => ({l, sel:opts, a});
