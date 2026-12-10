@@ -4,6 +4,8 @@
 const KEY = 'atlas-parcours';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e){ return {}; } };
 let ST = load();
+/* 10 déc : Yanis a fait tous les exercices de calcul → modules de calcul validés (une seule fois) */
+if (!ST._seed1) { ['delais','cwnd','centr','dfs','dij','kru','sub'].forEach(id => { const s = ST[id] = ST[id] || {x:{}, a:{}}; s.c = true; s.v = true; }); ST._seed1 = 1; try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch(e){} }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch(e){} };
 const st = id => (ST[id] = ST[id] || {c:false, v:false, x:{}, a:{}});
 /* fait automatiquement si la question a une réponse enregistrée dans « Anciens examens » (compte ou appareil) */
