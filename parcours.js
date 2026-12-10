@@ -6,6 +6,11 @@ const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}');
 let ST = load();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch(e){} };
 const st = id => (ST[id] = ST[id] || {c:false, v:false, x:{}, a:{}});
+/* fait automatiquement si la question a une réponse enregistrée dans « Anciens examens » (compte ou appareil) */
+const exS = () => { try { return JSON.parse(localStorage.getItem('anciens-exams-reseaux-v1') || '{}'); } catch(e){ return {}; } };
+function answered(q){ const E = exS(), A = Object.assign({}, E.ans||{}), K = Object.keys(A).filter(k => String(A[k]||'').trim()).concat(Object.keys(E.ai||{}), Object.keys(E.mark||{}).filter(k => E.mark[k]));
+ const base = q.replace(/[a-z]$/, ''); return K.some(k => k === q || (k.startsWith(base) && /^[a-z]$/.test(k.slice(base.length)))); }
+const xd = (s, q) => s.x[q] === false ? false : (!!s.x[q] || answered(q));
 
 /* ---------- petits schémas ---------- */
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -462,7 +467,7 @@ function ok(inp, v){
 
 /* ---------- rendu ---------- */
 let OPENM = null;
-function stepsDone(m){ const s = st(m.id); const xd = m.exam.filter(e => s.x[e[1]]).length; return {c:s.c, v:s.v, x:xd === m.exam.length, xd}; }
+function stepsDone(m){ const s = st(m.id); const xn = m.exam.filter(e => xd(s, e[1])).length; return {c:s.c || xn === m.exam.length, v:s.v, x:xn === m.exam.length, xd:xn}; }
 function pct(){ let n = 0, d = 0; M.forEach(m => { const s = stepsDone(m); d += 3; n += (s.c?1:0) + (s.v?1:0) + (s.x?1:0); }); return Math.round(n/d*100); }
 
 function modHtml(m, i){
@@ -489,7 +494,7 @@ function modHtml(m, i){
      ${s.chk ? `<span class="pc-score">${m.mini.inputs.filter((inp,j)=>ok(inp, s.a[j]??'')).length} / ${m.mini.inputs.length} juste${s.v?' · bravo, c’est compris':''}</span>` : ''}</div></form>
     ${s.sol ? `<div class="pc-sol"><b>Correction</b><ol>${m.mini.sol.map(x=>`<li>${x}</li>`).join('')}</ol><p class="pc-piege">⚠ Piège : ${m.mini.piege}</p></div>` : ''}</div>
    <div class="pc-step"><h3><span>3</span>Refais l’exercice d’examen</h3><p class="pc-q">Mêmes notions, mais avec la formulation et le barème de l’examen. Le corrigé reste caché : écris ta réponse, puis clique sur « Corriger ma réponse » ou « Voir la correction sans corriger ».</p>
-    <div class="pc-ex">${m.exam.map(e => `<div class="pc-exr${s.x[e[1]]?' done':''}"><button class="pc-chk" data-pc-x="${m.id}|${e[1]}" aria-pressed="${!!s.x[e[1]]}" aria-label="Marquer comme fait">${s.x[e[1]]?'✓':''}</button><span><b>${e[2]}</b><small>${e[3]}</small></span><button class="btn small" data-pc-go="${e[0]}|${e[1]}">Ouvrir l’exercice →</button></div>`).join('')}</div>
+    <div class="pc-ex">${m.exam.map(e => `<div class="pc-exr${xd(s,e[1])?' done':''}"><button class="pc-chk" data-pc-x="${m.id}|${e[1]}" aria-pressed="${xd(s,e[1])}" aria-label="Marquer comme fait">${xd(s,e[1])?'✓':''}</button><span><b>${e[2]}</b><small>${e[3]}</small></span><button class="btn small" data-pc-go="${e[0]}|${e[1]}">Ouvrir l’exercice →</button></div>`).join('')}</div>
     ${i < M.length-1 ? `<div class="pc-row"><button class="btn" data-pc-open="${M[i+1].id}">Thème suivant : ${M[i+1].title} →</button></div>` : ''}</div>
   </div>`;
   return h + '</section>';
@@ -517,7 +522,7 @@ document.addEventListener('click', e => {
   if (t.dataset.pcSol) { const s = st(t.dataset.pcSol); s.sol = !s.sol; save(); render(); return; }
   if (t.dataset.pcGo) { const [ex, q] = t.dataset.pcGo.split('|'); location.hash = ex; let n = 0; const tick = () => { const el = document.getElementById('q-'+q); if (el) el.scrollIntoView({block:'start'}); else if (n++ < 20) setTimeout(tick, 60); }; setTimeout(tick, 60); return; }
   if (t.dataset.pcNotion) { window.openNotion(t.dataset.pcNotion); return; }
-  if (t.dataset.pcX) { const [m, q] = t.dataset.pcX.split('|'); const s = st(m); s.x[q] = !s.x[q]; save(); render(); return; }
+  if (t.dataset.pcX) { const [m, q] = t.dataset.pcX.split('|'); const s = st(m); s.x[q] = !xd(s, q); save(); render(); return; }
 });
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-pc-form]'); if (!f) return; e.preventDefault();
