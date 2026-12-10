@@ -193,6 +193,261 @@ const M = [
   piege:'Placer A (128) avant B (256) : B ne serait plus aligné sur un multiple de 256.'},
  exam:[['e2023','23-5-2','2023 · ex. 5.2','3 pts']]},
 ];
+/* ---------- Théorie : chapitres 1 à 6 ---------- */
+const SEL = (l, opts, a) => ({l, sel:opts, a});
+M.forEach(m => m.grp = 'Exercices de calcul');
+const T = [
+{id:'t-intro', grp:'Ch. 1 · Introduction', cc:'var(--c-intro)', min:20, title:'Internet, Web, couches et qui gère quoi', notion:'modele-internet',
+ theory:`<ul><li>${B('Internet')} : les nœuds sont des ${B('machines')} (hôtes, routeurs, serveurs), les liens sont ${B('physiques')} (câble, fibre, WiFi).</li>
+  <li>${G('Web')} : les nœuds sont des ${G('pages web')}, les liens sont des ${G('hyperliens')}. Le Web est une application qui tourne sur Internet.</li></ul>
+  <p>Les ${O('5 couches')} du modèle Internet, de haut en bas : ${O('Application')} (HTTP, DNS, SMTP, FTP) → ${O('Transport')} (TCP, UDP) → ${O('Réseau')} (IP) → ${O('Liaison')} (Ethernet, WiFi) → ${O('Physique')}. Moyen mnémo : « ${B('A')}vant ${B('T')}out, ${B('R')}este ${B('L')}ibre ${B('P')}artout ».</p>
+  <ul><li>${R('ICANN')} : attribue les ${R('adresses IP')} et les ${R('noms de domaine de haut niveau')}.</li>
+  <li>${B('RFC')} (Request for Comments) : document numéroté publié par l’${B('IETF')} qui décrit une norme d’Internet. Catégories : ${B('standard track')}, ${B('best current practice')} (aussi informational, experimental, historic).</li></ul>`,
+ method:['Internet = machines + câbles ; Web = pages + hyperliens.','Couches de haut en bas : A, T, R, L, P.','ICANN = adresses et noms ; IETF = RFC.'],
+ figs:['web-vs-internet','modele-internet'],
+ mini:{q:'Réponds sans regarder au-dessus.', inputs:[
+   SEL('Sur le Web, les nœuds sont…',['des routeurs','des pages web','des câbles'],'des pages web'),
+   SEL('La couche juste en dessous d’Application',['Réseau','Transport','Liaison'],'Transport'),
+   SEL('UDP fait partie de la couche…',['Application','Transport','Réseau'],'Transport'),
+   SEL('Qui attribue les noms de domaine de haut niveau ?',['IETF','ICANN','W3C'],'ICANN'),
+   SEL('Qui publie les RFC ?',['ICANN','IETF','ISO'],'IETF')],
+  sol:[`Web : pages + hyperliens ; Internet : machines + liens physiques.`,`Application → ${O('Transport')} → Réseau → Liaison → Physique. UDP et TCP sont en Transport.`,`${R('ICANN')} : adresses IP et noms de domaine. ${B('IETF')} : RFC.`],
+  piege:'Mettre HTTP ou UDP dans la mauvaise couche : HTTP = application, UDP/TCP = transport.'},
+ exam:[['e2023','23-2-1','2023 · ex. 2.1','2 pts'],['e2023','23-2-2','2023 · ex. 2.2 (RFC)','2 pts'],['e2023','23-1-1','2023 · QCM 1 (ICANN)','QCM'],['e2024','24-1-1','2024 · QCM 1 (couches)','QCM'],['e2023','23-1-4','2023 · QCM 4','QCM']]},
+
+{id:'t-switch', grp:'Ch. 1 · Introduction', cc:'var(--c-intro)', min:15, title:'Packet ou circuit switching, et les 4 délais', notion:'packet-vs-circuit',
+ theory:`<ul><li>${B('Packet switching')} : les données sont découpées en paquets ; ${B('plusieurs utilisateurs partagent le même lien en même temps')}, à la demande. Rien n’est réservé : il peut y avoir file d’attente et perte, mais c’est efficace.</li>
+  <li>${O('Circuit switching')} : des ressources sont ${O('réservées de bout en bout')} pendant toute la communication. ${G('Avantage')} : performance ${G('garantie et constante')}. ${R('Désavantage')} : ressources ${R('gaspillées')} quand personne ne parle.</li></ul>
+  <p>Les 4 délais dans un routeur :</p><ul><li>${B('Traitement')} d<sub>proc</sub> : vérifier les erreurs, choisir le lien de sortie (&lt; 1 ms).</li><li>${O('File d’attente')} d<sub>queue</sub> : attendre dans le buffer, dépend de la ${O('congestion')}.</li><li>${G('Transmission')} L/R : dépend de la ${G('taille du paquet et du débit')}.</li><li>${R('Propagation')} d/s : dépend de la ${R('longueur du lien')}.</li></ul>`,
+ method:['Partage à la demande = packet ; réservation = circuit.','Associe chaque délai à ce dont il dépend : congestion, taille/débit, distance.'],
+ figs:['packet-vs-circuit','delais'],
+ mini:{q:'À quoi correspond chaque phrase ?', inputs:[
+   SEL('Plusieurs utilisateurs utilisent le même lien en même temps',['packet switching','circuit switching'],'packet switching'),
+   SEL('Performance garantie mais ressources gaspillées',['packet switching','circuit switching'],'circuit switching'),
+   SEL('Le délai qui dépend de la longueur du lien',['transmission','propagation','file d’attente','traitement'],'propagation'),
+   SEL('Le délai qui dépend de la congestion du routeur',['transmission','propagation','file d’attente','traitement'],'file d’attente'),
+   SEL('Le délai qui dépend de la taille du paquet et du débit',['transmission','propagation','file d’attente','traitement'],'transmission')],
+  sol:[`Partage à la demande → ${B('packet')}. Réservation, garantie, gaspillage → ${O('circuit')}.`,`Longueur → ${R('propagation')} ; congestion → ${O('file d’attente')} ; L et R → ${G('transmission')}.`],
+  piege:'Confondre transmission (taille/débit) et propagation (distance).'},
+ exam:[['e2023','23-1-2','2023 · QCM 2','QCM'],['e2023','23-1-3','2023 · QCM 3','QCM'],['e2024','24-3-3','2024 · ex. 3.3','1 pt'],['e2024','24-3-4','2024 · ex. 3.4','1 pt']]},
+
+{id:'t-http', grp:'Ch. 2 · Application', cc:'var(--c-app)', min:20, title:'HTTP, web cache et requête à la main', notion:'http',
+ theory:`<ul><li>HTTP est ${B('client-serveur')} (pas peer-to-peer) et utilise ${B('TCP')} (port 80 ; HTTPS = port 443 avec TLS).</li>
+  <li>HTTP est ${O('stateless')} : le serveur ne garde aucune information sur les requêtes passées (d’où les cookies).</li>
+  <li>${G('Non persistant')} : 2 RTT par objet (1 pour ouvrir TCP, 1 pour la requête/réponse) + transmission. ${G('Persistant')} : la connexion reste ouverte, puis 1 RTT par objet.</li>
+  <li>${R('Web cache')} (proxy) : répond ${R('sans passer par le serveur d’origine')} → plus rapide, moins de trafic.</li></ul>
+  <p>Requête à la main dans le terminal :</p><pre>telnet www.mit.edu 80
+GET / HTTP/1.0
+Host: www.mit.edu
+(ligne vide)</pre>`,
+ method:['telnet + nom du serveur + port 80.','Puis la ligne GET, l’en-tête Host, et une ligne vide.'],
+ figs:['http-requete','cache-web'],
+ mini:{q:'HTTP en 6 questions.', inputs:[
+   SEL('HTTP utilise quel protocole de transport ?',['UDP','TCP'],'TCP'),
+   SEL('HTTP est…',['stateless (sans état)','stateful (avec état)'],'stateless (sans état)'),
+   SEL('Architecture de HTTP',['client-serveur','peer-to-peer'],'client-serveur'),
+   {l:'Commande pour ouvrir la connexion vers www.mit.edu', txt:['telnet www.mit.edu 80'], ph:'ex. commande site port'},
+   {l:'HTTP non persistant : RTT par objet (sans la transmission)', num:2},
+   SEL('Un web cache sert à…',['répondre sans passer par le serveur d’origine','traquer les utilisateurs','traduire les noms en adresses IP'],'répondre sans passer par le serveur d’origine')],
+  sol:[`Client-serveur, sur ${B('TCP')}, ${O('stateless')}.`,`${B('telnet www.mit.edu 80')}, puis GET / HTTP/1.0, Host, ligne vide.`,`Non persistant : ${G('2 RTT')} par objet. Cache : ${R('pas besoin du serveur d’origine')}.`],
+  piege:'Dire que HTTP est P2P ou qu’il utilise UDP.'},
+ exam:[['e2023','23-2-3','2023 · ex. 2.3 (terminal)','2 pts'],['e2023','23-1-5','2023 · QCM 5 (cache)','QCM'],['e2024','24-1-3','2024 · QCM 3 (HTTP)','QCM']]},
+
+{id:'t-dns', grp:'Ch. 2 · Application', cc:'var(--c-app)', min:20, title:'DNS : d’un nom à une adresse IP', notion:'dns-resolution',
+ theory:`<p>Le DNS ${B('traduit les noms d’hôte en adresses IP')}. C’est une base ${B('distribuée et hiérarchique')} (pas centralisée), en couche ${B('application')}, sur UDP (port 53).</p>
+  <ol><li>Le navigateur demande au ${O('DNS local')} (celui de l’ISP ou de l’université).</li><li>Le DNS local demande à un serveur ${G('racine')} → qui renvoie vers le ${G('TLD .ch')}.</li><li>Le TLD .ch renvoie vers le ${G('serveur autoritaire')} de comparer.ch.</li><li>L’${R('autoritaire')} donne l’adresse IP, qui redescend jusqu’au navigateur.</li></ol>
+  <p>Chaque serveur garde les réponses en ${B('cache')} un moment. Le responsable d’un domaine gère son serveur autoritaire : il crée ses ${O('sous-domaines lui-même')}, sans demander à personne.</p>`,
+ method:['Navigateur → DNS local → racine → TLD → autoritaire, puis la réponse redescend.','Si un serveur a la réponse en cache, il répond tout de suite.'],
+ figs:['dns-hierarchie','dns-resolution'],
+ mini:{q:'Résolution de www.comparer.ch.', inputs:[
+   SEL('Premier serveur contacté par le DNS local (rien en cache)',['racine','TLD .ch','autoritaire de comparer.ch'],'racine'),
+   SEL('Qui connaît l’adresse IP finale ?',['racine','TLD .ch','autoritaire de comparer.ch'],'autoritaire de comparer.ch'),
+   SEL('Le DNS est…',['centralisé','distribué et hiérarchique'],'distribué et hiérarchique'),
+   SEL('Couche du DNS',['application','transport','réseau'],'application'),
+   SEL('Pour créer tech.comparer.ch, tu dois demander à…',['l’ICANN','le TLD .ch','personne'],'personne')],
+  sol:[`Ordre : ${O('local')} → ${G('racine')} → ${G('TLD .ch')} → ${R('autoritaire')}.`,`Base ${B('distribuée et hiérarchique')}, couche application.`,`Tu gères l’autoritaire de comparer.ch, donc ${O('personne')} à prévenir.`],
+  piege:'Croire que le DNS est une grosse base centralisée, ou qu’il est en couche réseau.'},
+ exam:[['e2023','23-3-1a','2023 · ex. 3.1 (a–b)','3 pts'],['e2024','24-1-2','2024 · QCM 2 (DNS)','QCM']]},
+
+{id:'t-cookies', grp:'Ch. 2 · Application', cc:'var(--c-app)', min:15, title:'Cookies internes et cookies tiers', notion:'cookies',
+ theory:`<p>HTTP est ${O('stateless')}. Le ${B('cookie')} est un petit identifiant que le navigateur garde et renvoie à chaque requête : le site se « souvient » de toi.</p>
+  <ul><li>Le serveur le crée avec l’en-tête ${B('Set-Cookie')} ; le navigateur le renvoie avec l’en-tête ${B('Cookie')}.</li>
+  <li>${G('Interne')} (first-party) : déposé par ${G('le site que tu visites')}, pour lui. Ex. : session de login, panier, langue, code postal.</li>
+  <li>${R('Tiers')} (third-party) : déposé par ${R('un autre domaine')} (pub, tracker) présent dans la page. Il ${R('te suit sur plusieurs sites')} → publicité ciblée.</li></ul>
+  <p>Les cookies ${R('ne protègent pas')} la vie privée.</p>`,
+ method:['Qui dépose le cookie : le site visité (interne) ou un autre domaine (tiers) ?','Cookies = solution au fait que HTTP est stateless.'],
+ figs:['cookies','cookies-tiers'],
+ mini:{q:'Interne ou tiers ?', inputs:[
+   SEL('Panier d’achat gardé par amazon.ch sur amazon.ch',['interne','tiers'],'interne'),
+   SEL('Une pub qui te suit de site en site',['interne','tiers'],'tiers'),
+   SEL('Code postal stocké par ton site pour afficher les magasins proches',['interne','tiers'],'interne'),
+   SEL('Propriété de HTTP compensée par les cookies',['stateless','persistant','chiffré'],'stateless'),
+   {l:'En-tête que le serveur envoie pour créer un cookie', txt:['set-cookie','setcookie'], ph:'ex. Accept-Language'}],
+  sol:[`Déposé par le site visité → ${G('interne')} (panier, code postal). Déposé par un autre domaine qui te suit → ${R('tiers')}.`,`Ils compensent le fait que HTTP est ${O('stateless')}. Création : ${B('Set-Cookie')}.`],
+  piege:'Classer le code postal en tiers : c’est ton site qui le dépose pour lui-même.'},
+ exam:[['e2023','23-3-2a','2023 · ex. 3.2 (a–d)','6 pts'],['e2023','23-1-6','2023 · QCM 6','QCM']]},
+
+{id:'t-udp', grp:'Ch. 3 · Transport', cc:'var(--c-tr)', min:25, title:'Multiplexing, UDP et checksum', notion:'checksum',
+ theory:`<ul><li>${B('Multiplexing')} (chez l’expéditeur) : rassembler les données de plusieurs sockets, ajouter l’en-tête transport (${B('ports')}) et tout envoyer sur le même canal.</li>
+  <li>${B('Demultiplexing')} (chez le destinataire) : lire le ${B('port')} pour livrer chaque segment à la bonne socket.</li>
+  <li>${O('UDP')} : minimaliste, ${O('best effort')}, sans connexion, sans contrôle de congestion ; mais il a une checksum.</li></ul>
+  <p>${G('Checksum')} : 1) additionne les mots en binaire ; 2) si une retenue dépasse à gauche, ${G('rajoute-la à droite')} (wraparound) ; 3) ${G('inverse tous les bits')}. Les ${B('deux')} la calculent : l’expéditeur pour la mettre dans l’en-tête, le destinataire pour vérifier (somme + checksum = que des 1).</p>`,
+ method:['Additionne colonne par colonne depuis la droite.','Retenue qui sort → +1 à droite.','Inverse : 0 ↔ 1.'],
+ figs:['multiplexing','checksum'],
+ mini:{q:`Payload de deux mots de 8 bits : <b>11110000</b> et <b>00011111</b>.`, inputs:[
+   {l:'Somme après wraparound (8 bits)', txt:['00010000'], ph:'ex. 01011010'},
+   {l:'Checksum', txt:['11101111'], ph:'ex. 10100101'},
+   SEL('UDP est…',['best effort et sans connexion','fiable et avec connexion'],'best effort et sans connexion'),
+   SEL('Qui calcule la checksum ?',['l’expéditeur seulement','le destinataire seulement','les deux'],'les deux')],
+  sol:[`11110000 + 00011111 = ${R('1')} 00001111 : une retenue dépasse.`,`Wraparound : 00001111 + 1 = ${B('00010000')}.`,`Inversion : ${G('11101111')}. Vérif : 00010000 + 11101111 = 11111111 ✓.`],
+  piege:'Oublier de rajouter la retenue à droite, ou oublier d’inverser à la fin.'},
+ exam:[['e2023','23-4-1','2023 · ex. 4.1 (checksum)','2 pts'],['e2024','24-2-3','2024 · ex. 2.3 (checksum)','1,5 pt'],['e2024','24-2-1','2024 · ex. 2.1 (multiplexing)','2 pts'],['e2024','24-2-2','2024 · ex. 2.2','1 pt'],['e2024','24-1-4','2024 · QCM 4 (UDP)','QCM']]},
+
+{id:'t-tcp', grp:'Ch. 3 · Transport', cc:'var(--c-tr)', min:40, title:'TCP : fiabilité, en-tête et Seq/ACK', notion:'seq-ack',
+ theory:`<p>Transfert fiable = ${B('checksum + numéros de séquence + ACKs + retransmissions + timer')} (pas de chiffrement).</p>
+  <p>En-tête TCP : port source, port destination, ${O('numéro de séquence')}, ${O('numéro d’ACK')}, flags (SYN, ACK, FIN), receive window, checksum, longueur d’en-tête.</p>
+  <ul><li>${O('Seq')} = numéro du ${O('premier octet')} du segment.</li><li>${G('ACK')} = ${G('prochain octet attendu')} = Seq reçu + nombre d’octets reçus.</li>
+  <li>Handshake : ${B('SYN')} (seq = x) → ${B('SYN-ACK')} (seq = y, ack = x + 1) → ${B('ACK')} (ack = y + 1). ${R('SYN et FIN comptent pour 1 octet')}.</li>
+  <li>Perte : le ${R('timer')} expire → on renvoie le ${R('même Seq')}.</li></ul>`,
+ method:['Tiens deux compteurs : celui du client et celui du serveur.','ACK = Seq + octets (SYN/FIN = 1).','Un segment perdu est renvoyé avec le même Seq.'],
+ figs:['tcp-segment','seq-ack','handshake'],
+ mini:{q:`Le client commence avec seq = <b>100</b>, le serveur avec seq = <b>300</b>. Après le handshake, le client envoie <b>50 octets</b>.`, inputs:[
+   {l:'SYN-ACK du serveur : ack =', num:101},
+   {l:'ACK final du client (handshake) : ack =', num:301},
+   {l:'Seq du segment de données du client', num:101},
+   {l:'ACK du serveur pour ces 50 octets', num:151},
+   SEL('Éléments d’un transfert fiable',['checksum, seq, ACK, retransmissions, timer','checksum, chiffrement, ACK, timer'],'checksum, seq, ACK, retransmissions, timer')],
+  sol:[`SYN (seq 100) compte pour 1 → le serveur attend ${G('101')}.`,`SYN-ACK (seq 300) compte pour 1 → le client répond ack = ${G('301')}.`,`Données : seq = ${O('101')} ; 101 + 50 = ack ${G('151')}.`],
+  piege:'Oublier que le SYN consomme 1 : les données commencent à 101, pas à 100.'},
+ exam:[['e2023','23-4-2','2023 · ex. 4.2 (échange TCP)','5 pts'],['e2024','24-2-6','2024 · ex. 2.6 (échange TCP)','4,5 pts'],['e2024','24-2-4','2024 · ex. 2.4 (en-tête)','2 pts'],['e2023','23-1-8','2023 · QCM 8','QCM']]},
+
+{id:'t-flow', grp:'Ch. 3 · Transport', cc:'var(--c-tr)', min:15, title:'Flow control, congestion control, slow start', notion:'flow-control',
+ theory:`<ul><li>${B('Flow control')} : protéger le ${B('buffer du destinataire')}. Le destinataire met dans chaque segment l’espace encore libre : la ${B('receive window (rwnd)')}. L’expéditeur n’envoie jamais plus de données non acquittées que rwnd.</li>
+  <li>${O('Congestion control')} : protéger le ${O('réseau entier')} (les routeurs). C’est l’${O('expéditeur')} qui règle sa fenêtre ${O('cwnd')} (AIMD, slow start).</li>
+  <li>${G('Slow start')} : cwnd commence petite (1 MSS) et ${G('double à chaque RTT')} jusqu’au seuil ssthresh ou à la première perte.</li></ul>
+  <p>L’expéditeur envoie au plus min(rwnd, cwnd).</p>`,
+ method:['Buffer du destinataire → flow control (rwnd).','Réseau / routeurs → congestion control (cwnd).'],
+ figs:['flow-control','slow-start'],
+ mini:{q:'Flow ou congestion ?', inputs:[
+   SEL('Le destinataire annonce « il me reste 4 Ko »',['flow control','congestion control'],'flow control'),
+   SEL('Ne pas saturer les routeurs',['flow control','congestion control'],'congestion control'),
+   {l:'Nom du champ qui donne l’espace libre du destinataire', txt:['rwnd','receive window','receivewindow'], ph:'ex. cwnd'},
+   {l:'Slow start depuis 1 MSS : cwnd après 3 RTT (sans perte)', num:8, u:'MSS'},
+   SEL('Qui règle cwnd ?',['l’expéditeur','le destinataire'],'l’expéditeur')],
+  sol:[`Buffer du destinataire → ${B('flow control')} avec ${B('rwnd')}.`,`Routeurs → ${O('congestion control')}, cwnd réglée par l’${O('expéditeur')}.`,`1 → 2 → 4 → ${G('8')}.`],
+  piege:'Dire que le congestion control protège le buffer du destinataire : ça, c’est le flow control.'},
+ exam:[['e2023','23-4-3','2023 · ex. 4.3 (flow control)','2 pts'],['e2023','23-4-4','2023 · ex. 4.4 (slow start)','1 pt'],['e2023','23-1-7','2023 · QCM 7','QCM'],['e2024','24-1-5','2024 · QCM 5','QCM']]},
+
+{id:'t-nat', grp:'Ch. 4 · Réseau', cc:'var(--c-net)', min:20, title:'NAT, DHCP et adresses IP', notion:'nat',
+ theory:`<ul><li>${B('IPv4')} = ${B('32 bits')} ; ${B('IPv6')} = ${B('128 bits')}.</li>
+  <li>${G('DHCP')} donne ${G('automatiquement')} une adresse IP à un appareil qui rejoint le réseau (la même ou une autre à chaque fois) et permet de réutiliser les adresses. Ce n’est ${R('pas')} une configuration manuelle.</li>
+  <li>${O('NAT')} : tout le réseau local partage ${O('une seule IP publique')}. Pour un paquet qui sort, le routeur remplace ${O('l’IP source et le port source')} par (IP publique, nouveau port) et note la correspondance dans sa table. Au retour, il fait l’inverse sur la destination.</li></ul>
+  <p>Avantages du NAT : une seule IP de l’ISP, pallie le manque d’IPv4, machines locales invisibles de l’extérieur, adresses locales modifiables sans prévenir personne. ${R('Pas un avantage')} : la vitesse.</p>`,
+ method:['Sortie : on change la source (IP + port).','Retour : on change la destination, grâce à la table NAT.'],
+ figs:['nat','dhcp'],
+ mini:{q:`L’hôte 10.0.0.5 (port 3345) contacte 128.119.40.186:80. IP publique du NAT : <b>138.76.29.7</b> ; le NAT choisit le port <b>5001</b>.`, inputs:[
+   {l:'IP source du paquet après le NAT', txt:['138.76.29.7'], ph:'ex. 1.2.3.4'},
+   {l:'Port source après le NAT', num:5001},
+   {l:'Réponse du serveur : IP destination après le NAT (côté local)', txt:['10.0.0.5'], ph:'ex. 1.2.3.4'},
+   SEL('Le NAT rend la transmission plus rapide ?',['oui','non'],'non'),
+   SEL('Taille d’une adresse IPv6',['32 bits','64 bits','128 bits'],'128 bits')],
+  sol:[`Sortie : source 10.0.0.5:3345 → ${O('138.76.29.7:5001')}.`,`Retour : destination 138.76.29.7:5001 → ${G('10.0.0.5:3345')} (table NAT).`,`Le NAT ne fait ${R('pas')} gagner de temps. IPv6 = ${B('128 bits')}.`],
+  piege:'Dire que le NAT change seulement l’IP : il change l’IP source ET le port source.'},
+ exam:[['e2023','23-1-9','2023 · QCM 9 (NAT)','QCM'],['e2023','23-1-10','2023 · QCM 10 (NAT)','QCM'],['e2024','24-1-6','2024 · QCM 6 (DHCP)','QCM'],['e2024','24-1-7','2024 · QCM 7 (IP)','QCM']]},
+
+{id:'t-cia', grp:'Ch. 5 · Sécurité', cc:'var(--c-sec)', min:25, title:'Les 4 principes de sécurité, hash ou checksum', notion:'cia',
+ theory:`<ul><li>${B('Confidentialité')} : seul le destinataire comprend (chiffrement).</li><li>${G('Authentification')} : prouver qui on est.</li><li>${O('Intégrité')} : le message n’a pas été modifié (hash, MAC, signature).</li><li>${R('Disponibilité')} (accessibilité) : le service et les données restent utilisables (ex. TCP fiable oui, UDP non garanti).</li></ul>
+  <p>« Vérifiabilité » ${R('n’est pas')} un principe.</p>
+  <p>${B('Hash vs checksum')} : avec une checksum, on peut facilement modifier le message sans changer la somme. Avec un hash cryptographique, trouver un autre message qui a le même hash est ${B('pratiquement impossible')} (résistance aux collisions).</p>
+  <p>Dans les scénarios : envoyé ${R('en clair')} → confidentialité non ; clé de session connue d’Alice et Bob seulement → confidentialité oui ; ${O('hash signé')} → intégrité oui ; ${R('UDP')} → disponibilité non ; ${G('TLS')} → les quatre.</p>`,
+ method:['Pour chaque scénario : chiffré ? signé ou MAC ? qui a prouvé son identité ? TCP ou UDP ?','Donne deux principes, chacun avec « oui/non » et une raison.'],
+ figs:['cia','hachage'],
+ mini:{q:'Vérifié ou pas ?', inputs:[
+   SEL('Message envoyé en clair sur TCP : confidentialité',['vérifiée','pas vérifiée'],'pas vérifiée'),
+   SEL('Chiffré avec une clé de session connue seulement d’Alice et Bob : confidentialité',['vérifiée','pas vérifiée'],'vérifiée'),
+   SEL('Alice signe le hash du message avec sa clé privée : intégrité',['vérifiée','pas vérifiée'],'vérifiée'),
+   SEL('Envoi par UDP sans retransmission : disponibilité',['garantie','pas garantie'],'pas garantie'),
+   SEL('Lequel n’est pas un principe de sécurité ?',['intégrité','vérifiabilité','disponibilité'],'vérifiabilité'),
+   SEL('Pourquoi un hash vaut mieux qu’une checksum ?',['trouver un autre message avec le même hash est pratiquement impossible','un hash est plus court','un hash est chiffré'],'trouver un autre message avec le même hash est pratiquement impossible')],
+  sol:[`En clair → ${R('pas')} confidentiel ; clé de session partagée → ${B('confidentiel')}.`,`Hash signé → ${O('intégrité')} ; UDP → ${R('pas de disponibilité garantie')}.`,`Les 4 : confidentialité, authentification, intégrité, disponibilité. Hash : ${B('résistance aux collisions')}.`],
+  piege:'Dire « intégrité oui » alors qu’il n’y a ni signature ni MAC.'},
+ exam:[['e2023','23-6-1','2023 · ex. 6.1','2 pts'],['e2023','23-6-2','2023 · ex. 6.2 (hash)','1 pt'],['e2023','23-6-3a','2023 · ex. 6.3 (a–d, scénarios)','4 pts'],['e2024','24-1-9','2024 · QCM 9','QCM']]},
+
+{id:'t-crypto', grp:'Ch. 5 · Sécurité', cc:'var(--c-sec)', min:20, title:'Symétrique, RSA et signature', notion:'rsa',
+ theory:`<ul><li>${B('Symétrique')} : la même clé pour chiffrer et déchiffrer (rapide). ${R('Problème')} : il faut ${R('se mettre d’accord sur une clé partagée')}.</li>
+  <li>${O('Asymétrique')} : chacun a une clé ${O('publique')} et une clé ${O('privée')}.</li>
+  <li>${G('Confidentialité')} : on chiffre avec la ${G('clé publique du destinataire')} (RSA : c = m<sup>e</sup> mod n). Seul lui déchiffre avec sa clé privée.</li>
+  <li>${B('Signature')} : on signe (le hash) avec ${B('sa propre clé privée')} ; tout le monde vérifie avec la clé publique → intégrité + authentification.</li></ul>
+  <p>En pratique : RSA sert à échanger une ${O('clé de session')}, puis on chiffre en symétrique. Un ${B('certificat')} (CA) lie une clé publique à une identité. Une substitution monoalphabétique se casse par ${R('analyse de fréquence des lettres')}.</p>`,
+ method:['Secret pour Bob → clé publique de Bob.','Prouver que c’est Alice → clé privée d’Alice.'],
+ figs:['symetrique','rsa','signature'],
+ mini:{q:'Quelle clé ?', inputs:[
+   SEL('Alice envoie un secret à Bob : elle chiffre avec…',['la clé publique de Bob','la clé privée de Bob','sa clé privée'],'la clé publique de Bob'),
+   SEL('Bob déchiffre avec…',['la clé publique de Bob','la clé privée de Bob','la clé publique d’Alice'],'la clé privée de Bob'),
+   SEL('Alice signe un message avec…',['sa clé privée','sa clé publique','la clé publique de Bob'],'sa clé privée'),
+   SEL('Principal inconvénient du symétrique',['se mettre d’accord sur une clé partagée','il est plus lent','il fait du calcul exponentiel'],'se mettre d’accord sur une clé partagée'),
+   SEL('Une substitution monoalphabétique se casse par…',['analyse de fréquence des lettres','factorisation en nombres premiers','inversion des mots'],'analyse de fréquence des lettres')],
+  sol:[`Secret pour Bob → ${G('publique de Bob')} ; Bob ouvre avec sa ${G('privée')}.`,`Signature → ${B('privée d’Alice')}, vérifiée avec sa publique.`,`Symétrique : ${R('partage de la clé')}. Substitution : ${R('fréquence des lettres')}.`],
+  piege:'Chiffrer avec sa propre clé privée pour la confidentialité : tout le monde pourrait déchiffrer avec la clé publique.'},
+ exam:[['e2023','23-1-11','2023 · QCM 11','QCM'],['e2024','24-1-8','2024 · QCM 8','QCM'],['e2024','24-1-10','2024 · QCM 10 (RSA)','QCM'],['e2023','23-6-3b','2023 · ex. 6.3 (b–c)','4 pts']]},
+
+{id:'t-tls', grp:'Ch. 5 · Sécurité', cc:'var(--c-sec)', min:20, title:'TLS/HTTPS, Wireshark et IPsec', notion:'ipsec',
+ theory:`<ul><li>${B('HTTPS')} = HTTP au-dessus de ${B('TLS')} (lui-même sur TCP), port ${B('443')}.</li>
+  <li>Handshake TLS : client hello → server hello + ${O('certificat')} (la ${O('clé publique du serveur')}) → échange de clé (ex. ${O('ECDHE')}, Diffie-Hellman sur courbes elliptiques) → clés de session ; ensuite les records sont chiffrés avec un MAC.</li>
+  <li>Wireshark : un paquet avec ${G('port source 443')} vient du ${G('serveur')} ; l’IP du serveur est celle associée au port 443.</li>
+  <li>${R('IPsec')} (couche réseau) : mode ${R('transport')} = seul le payload est protégé ; mode ${R('tunnel')} = ${R('tout le datagramme')} est chiffré puis mis dans un nouveau datagramme avec un nouvel en-tête IP → idéal pour les ${R('VPN')} (cache les adresses internes, réseau privé entre sites).</li></ul>`,
+ method:['Port 443 en source → serveur ; en destination → client.','VPN → mode tunnel, parce qu’il cache aussi l’en-tête interne.'],
+ figs:['tls-handshake','ipsec','vpn'],
+ mini:{q:'TLS et IPsec.', inputs:[
+   SEL('HTTPS repose sur…',['TLS','IPsec','UDP'],'TLS'),
+   {l:'Port de HTTPS', num:443},
+   SEL('Paquet avec port source 443 : il vient du…',['serveur','client'],'serveur'),
+   SEL('Dans son certificat, le serveur envoie…',['sa clé publique','sa clé privée','la clé de session'],'sa clé publique'),
+   SEL('Mode IPsec qui chiffre tout le datagramme et ajoute un nouvel en-tête',['transport','tunnel'],'tunnel'),
+   SEL('Mode le plus adapté aux VPN',['transport','tunnel'],'tunnel')],
+  sol:[`HTTPS = HTTP + ${B('TLS')}, port ${B('443')}. Port source 443 → ${G('serveur')}.`,`Certificat → ${O('clé publique')} du serveur.`,`${R('Tunnel')} : tout le datagramme protégé + nouvel en-tête → VPN.`],
+  piege:'Confondre les deux modes : transport protège seulement le payload.'},
+ exam:[['e2023','23-6-4','2023 · ex. 6.4 (Wireshark)','4 pts'],['e2023','23-6-5','2023 · ex. 6.5 (IPsec)','2 pts'],['e2023','23-6-6','2023 · ex. 6.6 (VPN)','2 pts'],['e2023','23-1-12','2023 · QCM 12 (HTTPS)','QCM']]},
+
+{id:'t-repr', grp:'Ch. 6 · Graphes', cc:'var(--c-gr)', min:20, title:'Matrice, liste d’adjacence, pondéré, orienté', notion:'matrice-adjacence',
+ theory:`<ul><li>${B('Matrice d’adjacence')} A : A[i][j] = 1 s’il y a un lien (ou le poids ; ∞ s’il n’y a pas de lien). Graphe ${B('non orienté')} ⇔ matrice ${B('symétrique')}.</li>
+  <li>${G('Liste d’adjacence')} : pour chaque nœud, la liste de ses voisins. Avantage : ${G('moins de place')} (seulement les arêtes qui existent) et voisins trouvés vite.</li>
+  <li>${O('Pondéré')} : un coût ou une longueur sur chaque arête. ${O('Orienté')} : sens unique. Non orienté s’il n’y a ${R('aucun sens unique')}.</li></ul>
+  <p>Modéliser une ville : ${B('nœuds = intersections')}, ${B('arêtes = rues')}.</p>`,
+ method:['Liste → matrice : pour chaque voisin j de i, mets 1 en ligne i, colonne j.','Vérifie la symétrie pour savoir si le graphe est orienté.'],
+ figs:['matrice-adjacence','liste-adjacence'],
+ mini:{q:`Liste d’adjacence : 1 : {2, 3} · 2 : {1} · 3 : {1, 4} · 4 : {3}.`,
+  svg:graph({w:320,hgt:110,label:'1–2, 1–3, 3–4',nodes:{'1':[110,55],'2':[40,55],'3':[190,55],'4':[270,55]},edges:[['1','2'],['1','3'],['3','4']]}),
+  inputs:[
+   {l:'A[1][3] =', num:1},
+   {l:'A[2][4] =', num:0},
+   {l:'Degré du nœud 1', num:2},
+   SEL('La matrice est symétrique, donc le graphe est…',['non orienté','orienté'],'non orienté'),
+   SEL('Avantage de la liste d’adjacence',['moins de place : seulement les arêtes qui existent','accès direct à A[i][j]'],'moins de place : seulement les arêtes qui existent'),
+   SEL('Des rues à sens unique demandent un graphe…',['orienté','pondéré'],'orienté')],
+  sol:[`1 et 3 sont voisins → ${B('1')} ; 2 et 4 ne le sont pas → ${B('0')}.`,`Nœud 1 : voisins 2 et 3 → degré ${O('2')}.`,`Symétrique → ${B('non orienté')}. Sens unique → ${O('orienté')} ; longueur ou coût → pondéré.`],
+  piege:'Confondre pondéré (coût) et orienté (sens unique).'},
+ exam:[['e2023','23-7-1','2023 · ex. 7.1 (matrice)','2 pts'],['e2024','24-4-1a','2024 · ex. 4.1 (a–c)','4 pts'],['e2024','24-6-2','2024 · ex. 6.2 (pondéré)','1 pt'],['e2024','24-6-3','2024 · ex. 6.3 (orienté)','1 pt'],['e2024','24-6-4','2024 · ex. 6.4','1 pt']]},
+
+{id:'t-pr', grp:'Ch. 6 · Graphes', cc:'var(--c-gr)', min:15, title:'PageRank, clustering, closures, popularité', notion:'pagerank',
+ theory:`<ul><li>${B('PageRank')} est une ${B('mesure de centralité')}, la plus proche de la ${B('centralité de Katz')} : une page est importante si des pages importantes pointent vers elle.</li>
+  <li>${O('Intermédiarité')} : combien de fois un nœud est sur le plus court chemin entre deux autres.</li>
+  <li>${G('Clustering')} : local = part des paires de voisins qui sont reliées ; global ∝ ${G('nombre de triangles')}. 1 = transitivité parfaite, 0 = ${R('aucun triangle')}.</li>
+  <li>${B('Triadic closure')} : deux personnes qui ont un ami commun deviennent amies. ${B('Membership closure')} : rejoindre un groupe dont un ami fait partie.</li>
+  <li>Popularité : ${R('loi de puissance')} (quelques nœuds très populaires, beaucoup de nœuds peu connectés).</li></ul>`,
+ method:['Relier quelqu’un à une personne → triadic ; à un groupe → membership.','PageRank ≈ Katz ; popularité ≈ loi de puissance.'],
+ figs:['pagerank','clustering','triadic'],
+ mini:{q:'QCM express.', inputs:[
+   SEL('PageRank est le plus proche de la centralité…',['de Katz','de degré','d’intermédiarité'],'de Katz'),
+   SEL('Clustering global = 0 signifie…',['aucun triangle','transitivité parfaite'],'aucun triangle'),
+   SEL('Trudy rejoint le club de crypto où est son amie',['membership closure','triadic closure'],'membership closure'),
+   SEL('Alice et Bob ont un ami commun et deviennent amis',['membership closure','triadic closure'],'triadic closure'),
+   SEL('La popularité suit…',['une loi de puissance','une loi normale','une loi de Poisson'],'une loi de puissance')],
+  sol:[`PageRank → ${B('Katz')}. Clustering 0 → ${R('aucun triangle')}.`,`Rejoindre un groupe → ${B('membership')} ; ami commun → ${B('triadic')}.`,`Popularité → ${R('loi de puissance')}.`],
+  piege:'Inverser triadic et membership closure.'},
+ exam:[['e2023','23-1-13','2023 · QCM 13 (closures)','QCM'],['e2023','23-1-14','2023 · QCM 14','QCM'],['e2023','23-1-15','2023 · QCM 15','QCM'],['e2024','24-1-11','2024 · QCM 11','QCM'],['e2024','24-1-12','2024 · QCM 12','QCM'],['e2024','24-1-14','2024 · QCM 14','QCM']]},
+];
+M.push(...T);
 window.XPARC_MODULES = M;
 
 /* ---------- correction des réponses ---------- */
@@ -245,9 +500,9 @@ function render(){
   if (!ROOT || !ROOT.isConnected) return;
   const p = pct(), mins = M.reduce((a,m)=>a+m.min,0);
   ROOT.innerHTML = `<div class="view-head"><div><span class="eyebrow">Rattrapage · ${M.length} thèmes · ≈ ${Math.round(mins/60*10)/10} h</span><h1>Comprendre → vérifier → examen</h1>
-   <p class="lede">Pour chaque thème : la théorie en 2 minutes avec un schéma, un petit exercice pour vérifier que c’est compris, puis l’exercice d’examen à refaire.</p></div>
+   <p class="lede">Pour chaque thème : la théorie en 2 minutes avec un schéma, un petit exercice pour vérifier que c’est compris, puis l’exercice d’examen à refaire. D’abord les exercices de calcul, puis toute la théorie, chapitre par chapitre.</p></div>
    <div><div class="progress"><small>${p} % du parcours</small><div class="bar"><i style="width:${p}%"></i></div></div></div></div>
-   <div class="pc-list">${M.map(modHtml).join('')}</div>`;
+   <div class="pc-list">${M.map((m,i)=>(i===0||M[i-1].grp!==m.grp?`<h2 class="pc-grp">${m.grp}</h2>`:'')+modHtml(m,i)).join('')}</div>`;
 }
 function mount(main){
   ROOT = document.createElement('div'); ROOT.className = 'pc'; main.append(ROOT);
@@ -275,6 +530,8 @@ window.XPARC = {mount, modules:M};
 
 const css = document.createElement('style'); css.textContent = `
 .pc-list{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+.pc-grp{font-family:var(--f-display);font-size:18px;margin:14px 0 2px;color:var(--muted)}.pc-grp:first-child{margin-top:0}
+.pc-th pre{background:var(--surface-2);padding:8px 12px;border-radius:8px;font-family:var(--f-mono);font-size:13.5px;overflow:auto}
 .pc-mod{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--cc);border-radius:var(--r);overflow:hidden}
 .pc-head{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;padding:14px 16px;cursor:pointer}
 .pc-num{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--cc);color:#fff;font-weight:700;font-family:var(--f-display)}
