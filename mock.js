@@ -29,6 +29,7 @@ function push() { if (!DB) return; clearTimeout(TMR); TMR = setTimeout(() => { c
 const exOf = id => A().EXAMS.find(e => e.id === id);
 const qsOf = exam => A().allQs(exam).filter(q => !q.hp);
 const fmt = ms => { const s = Math.max(0, Math.round(ms/1000)); return `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; };
+const elapsed = c => (c.end || Date.now()) - c.start - (c.pausedMs || 0) - (c.paused ? (c.end || Date.now()) - c.paused : 0);
 const note6 = (got, tot) => Math.round((1 + 5 * got / tot) * 4) / 4;
 const noteCls = n => n >= 4 ? 'mk-ok' : n >= 3.5 ? 'mk-mid' : 'mk-ko';
 const fr = n => String(+(+n).toFixed(2)).replace('.', ',');
@@ -81,14 +82,15 @@ function viewRun() {
   const c = M.cur, total = DUR * c.exams.length;
   const done = c.exams.reduce((a, id) => a + qsOf(exOf(id)).filter(q => q.kind === 'qcm' ? c.qcm[q.id] !== undefined : (c.ans[q.id]||'').trim()).length, 0);
   const all = c.exams.reduce((a, id) => a + qsOf(exOf(id)).length, 0);
-  let h = `<div class="timer mk-timer"><span class="t" id="mk-tm">${fmt(total - (Date.now() - c.start))}</span><span>${c.exams.map(id => 'Examen ' + exOf(id).year).join(' + ')} · <span id="mk-prog">${done} / ${all}</span> réponses</span><button class="x-btn pri" data-mk-submit="1" style="margin-left:auto">Rendre ma copie</button><button class="x-btn" data-mk-quit="1">Abandonner</button></div>`;
+  let h = `<div class="timer mk-timer"><span class="t" id="mk-tm">${fmt(total - elapsed(c))}</span><span>${c.exams.map(id => 'Examen ' + exOf(id).year).join(' + ')} · <span id="mk-prog">${done} / ${all}</span> réponses</span><button class="x-btn" data-mk-pause="1" style="margin-left:auto">${c.paused ? '▶ Reprendre' : '⏸ Pause'}</button><button class="x-btn pri" data-mk-submit="1">Rendre ma copie</button><button class="x-btn" data-mk-quit="1">Abandonner</button></div>`;
+  if (c.paused) { ROOT.innerHTML = h + `<div class="mk-pause"><b>⏸ En pause</b><p>Le chrono est arrêté et ta copie est cachée. Elle est enregistrée.</p><button class="x-btn pri" data-mk-pause="1">▶ Reprendre l’examen</button></div>`; return; }
   c.exams.forEach(id => { const exam = exOf(id), P = A().points(exam);
     if (c.exams.length > 1) h += `<h2 class="mk-exh">Examen ${exam.year}</h2>`;
     exam.exercises.forEach(ex => { const qs = ex.qs.filter(q => !q.hp); if (!qs.length) return;
       h += `<section class="ex"><header><h3>Exercice ${ex.n} · ${ex.title}</h3><span class="pts">${fr(qs.reduce((a, q) => a + (P[q.id]||0), 0))} points</span></header>${ex.intro ? `<p class="intro">${ex.intro}</p>` : ''}${qs.map(q => qRun({...q, ex}, c, P[q.id] || 0)).join('')}</section>`; }); });
   h += `<div class="reveal" style="margin:30px 0"><button class="x-btn pri" data-mk-submit="1">Rendre ma copie</button></div>`;
   ROOT.innerHTML = h;
-  const up = () => { const el = document.getElementById('mk-tm'); if (!el || !M.cur || M.cur.done) { clearInterval(timerId); return; } const left = total - (Date.now() - M.cur.start); el.textContent = fmt(left); el.classList.toggle('low', left < 600000); if (left <= 0) submit(); };
+  const up = () => { const el = document.getElementById('mk-tm'); if (!el || !M.cur || M.cur.done) { clearInterval(timerId); return; } if (M.cur.paused) return; const left = total - elapsed(M.cur); el.textContent = fmt(left); el.classList.toggle('low', left < 600000); if (left <= 0) submit(); };
   up(); timerId = setInterval(up, 1000);
 }
 
@@ -129,7 +131,7 @@ function viewResult() {
   const c = M.cur, parts = c.exams.map(id => ({exam: exOf(id), s: scoreOf(c, exOf(id))}));
   const pending = parts.reduce((a, p) => a + p.s.pending, 0);
   let h = `<div class="mk-top">${parts.map(({exam, s}) => `<div class="mk-note"><small>Examen ${exam.year}</small><b class="${noteCls(s.note)}">${fr(s.note)}</b><span>${fr(s.got)} / ${fr(s.tot)} points</span></div>`).join('')}
-    <div class="mk-side"><p>Temps : <b>${fmt(Math.min(c.end - c.start, DUR * c.exams.length))}</b></p>
+    <div class="mk-side"><p>Temps : <b>${fmt(Math.min(elapsed(c), DUR * c.exams.length))}</b></p>
     ${GRADING ? `<p class="pulse" id="mk-st">${c.st || 'Claude corrige ta copie…'}</p>` : pending ? `<p>${pending} réponse${pending > 1 ? 's' : ''} pas encore corrigée${pending > 1 ? 's' : ''}.</p><button class="x-btn pri" data-mk-grade-all="1">Corriger avec Claude</button>` : '<p>Copie entièrement corrigée.</p>'}
     <div class="mk-btns"><button class="x-btn pri" data-mk-again="${c.exams.join(',')}">Recommencer cet examen</button><button class="x-btn" data-mk-home="1">Choisir un autre examen</button></div></div></div>`;
   parts.forEach(({exam, s}) => {
@@ -183,13 +185,13 @@ async function gradeAll() {
 function finalize() {
   const c = M.cur; if (!c || !c.done) return;
   const parts = c.exams.map(id => { const exam = exOf(id), s = scoreOf(c, exam); return {year: exam.year, got: s.got, tot: s.tot, note: s.note}; });
-  const entry = {id: c.start, date: c.date, exams: c.exams, time: Math.min(c.end - c.start, DUR * c.exams.length), parts, note: parts[0].note};
+  const entry = {id: c.start, date: c.date, exams: c.exams, time: Math.min(elapsed(c), DUR * c.exams.length), parts, note: parts[0].note};
   const i = M.hist.findIndex(h => h.id === c.start); if (i >= 0) M.hist[i] = entry; else M.hist.unshift(entry);
   M.hist = M.hist.slice(0, 30);
 }
 function submit() {
   const c = M.cur; if (!c || c.done) return;
-  c.done = true; c.end = Date.now(); c.date = today(); finalize(); save(); window.scrollTo(0, 0); gradeAll();
+  if (c.paused) { c.pausedMs = (c.pausedMs || 0) + Date.now() - c.paused; c.paused = 0; } c.done = true; c.end = Date.now(); c.date = today(); finalize(); save(); window.scrollTo(0, 0); gradeAll();
 }
 function start(ids) { M.cur = {exams: ids, start: Date.now(), done: false, ans: {}, qcm: {}, res: {}}; save(); render(); window.scrollTo(0, 0); }
 
@@ -203,6 +205,7 @@ document.addEventListener('click', e => {
   if (d.mkQuit) { if (!confirmQuit(t)) return; M.cur = null; save(); render(); return; }
   if (d.mkSubmit) { if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Sûr ? Clique encore pour rendre'; setTimeout(() => { if (t.isConnected) { t.dataset.sure = ''; t.textContent = 'Rendre ma copie'; } }, 4000); return; } return submit(); }
   if (d.mkQ) { const c = M.cur; c.qcm[d.mkQ] = +d.j; save(); t.parentElement.querySelectorAll('.x-opt').forEach(b => { const on = b === t; b.classList.toggle('picked', on); b.setAttribute('aria-pressed', on); }); prog(); return; }
+  if (d.mkPause) { const c = M.cur; if (!c || c.done) return; if (c.paused) { c.pausedMs = (c.pausedMs || 0) + Date.now() - c.paused; c.paused = 0; } else c.paused = Date.now(); save(); const y = scrollY; render(); scrollTo(0, c.paused ? 0 : y); return; }
   if (d.mkGradeAll) return gradeAll();
   if (d.mkGrade) { const c = M.cur, id = d.mkGrade, v = +d.v; const exam = c.exams.map(exOf).find(ex => A().allQs(ex).some(q => q.id === id)); const max = A().points(exam)[id] || 0;
     c.res[id] = Object.assign({}, c.res[id] || {}, {v: v === 1 ? 'juste' : v ? 'partiel' : 'faux', pts: v * max, self: true}); delete c.res[id].err0; finalize(); save(); const y = scrollY; render(); scrollTo(0, y); return; }
@@ -253,6 +256,8 @@ const CSS = `
 .mk details summary{cursor:pointer;font-weight:600;color:var(--accent);margin:8px 0}
 .mk .mk-en .enonce{margin-top:6px}
 .mk .x-opt.picked{border-color:var(--accent);background:var(--accent-soft)}
+.mk .mk-pause{margin:40px auto;max-width:460px;text-align:center;padding:34px 24px;border:1.5px dashed var(--line);border-radius:16px;background:var(--surface)}
+.mk .mk-pause b{font-family:var(--f-display);font-size:30px;display:block}
 .mk .b-ai ul{margin:6px 0;padding-left:20px}
 `;
 window.XMOCK = {mount};
