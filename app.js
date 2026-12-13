@@ -12,8 +12,8 @@ const chapOf = id => CHAPTERS.find(c => c.id === N[id].chap);
 const VIEWS = [{id:'carte', label:'Carte', cc:'var(--ink)'}, {id:'couches', label:'Couches', cc:'var(--ink)'}]
   .concat(CHAPTERS.map(c => ({id:c.id, label:c.num+'. '+c.short, cc:c.cc})))
   .concat([{id:'quiz', label:'Quiz', cc:'var(--accent)'}, {id:'flash', label:'Flashcards', cc:'var(--accent)'}])
-  .concat([{id:'parcours', label:'Rattrapage', cc:'var(--bad)'}])
-  .concat([['e2024','Examen 2024'],['e2023','Examen 2023'],['blanc','Examen blanc'],['revoir','À revoir'],['methodes','Méthodes'],['carnet','Mon carnet']].map(([id,label]) => ({id, label, cc:'var(--ok)', x:true})));
+  .concat([{id:'parcours', label:'Rattrapage', cc:'var(--bad)'}, {id:'examen', label:'Examen ⏱', cc:'var(--bad)'}])
+  .concat([['e2024','Examen 2024'],['e2023','Examen 2023'],['revoir','À revoir'],['methodes','Méthodes'],['carnet','Mon carnet']].map(([id,label]) => ({id, label, cc:'var(--ok)', x:true})));
 const mainEl = document.getElementById('main');
 const tabsEl = document.getElementById('tabs');
 VIEWS.forEach(v => tabsEl.append(h('button', {class:'tab', 'data-v':v.id, style:{'--cc':v.cc}, onclick:() => go(v.id)}, h('span', {class:'dot'}), v.label)));
@@ -28,6 +28,7 @@ function render(id){
   else if (id === 'couches') renderLayers(mainEl);
   else if (id === 'quiz') renderQuiz(mainEl);
   else if (id === 'flash') { if (window.XFLASH) window.XFLASH.mount(mainEl); else mainEl.append(h('p', {class:'lede'}, 'Les flashcards n’ont pas pu se charger.')); }
+  else if (id === 'examen') { if (window.XMOCK) window.XMOCK.mount(mainEl); else mainEl.append(h('p', {class:'lede'}, 'L’examen n’a pas pu se charger.')); }
   else if (id === 'parcours') { if (window.XPARC) window.XPARC.mount(mainEl); else mainEl.append(h('p', {class:'lede'}, 'Le parcours n’a pas pu se charger.')); }
   else if (VIEWS.find(v => v.id === id).x) { if (window.XEXAMS) window.XEXAMS.mount(mainEl, id); else mainEl.append(h('p', {class:'lede'}, 'Le module des anciens examens n’a pas pu se charger.')); }
   else renderChapter(mainEl, id);

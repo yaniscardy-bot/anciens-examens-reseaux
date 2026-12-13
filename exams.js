@@ -8,7 +8,7 @@ let S = {mark:{}, qcm:{}, hp:false, focus:'e2024', blanc:null, ans:{}, ai:{}, no
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch(e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
 ['ans','ai','notes','qai','at'].forEach(k => { if (!S[k]) S[k] = {}; });
-const BUSY = {}, AIERR = {}, NOAI = true;
+const BUSY = {}, AIERR = {};
 /* ---------- synchronisation compte (db) + Claude (sample) ---------- */
 let DB = null, UID = null, SAMPLE, SYNC = 'local';
 const READY = (async () => {
@@ -23,6 +23,7 @@ const READY = (async () => {
   const snap = await Promise.race([DB.collection('data/users/' + UID).get(), new Promise((_, r) => setTimeout(() => r({code:'timeout'}), 10000))]);
   let changed = false;
   snap.docs.forEach(d => { const v = d.data() || {};
+   if (d.id === 'mock' || d.id === 'flashcards') return;
    if (d.id === 'state') { if ((v.at||0) > (S.stAt||0)) { ['mark','qcm','hp','blanc'].forEach(k => { if (v[k] !== undefined) S[k] = v[k]; }); S.stAt = v.at; changed = true; } return; }
    if ((v.at||0) > (S.at[d.id]||0)) { ['ans','ai','notes','qai'].forEach(k => { if (v[k] !== undefined && v[k] !== null) S[k][d.id] = v[k]; else delete S[k][d.id]; }); S.at[d.id] = v.at; changed = true; } });
   SYNC = 'compte';
@@ -414,13 +415,13 @@ function qCard(q, mode, pts) {
   const ch = S.qcm[q.id], shown = ch !== undefined && !exam;
   h += `<div class="x-opts" data-q="${q.id}">${q.o.map((o,j) => `<button class="x-opt ${shown ? (j===q.a?'x-right':j===ch?'x-wrong':'') : (exam && ch===j?'picked':'')}" data-j="${j}" ${shown?'disabled':''} aria-pressed="${ch===j}"><span class="l">${'ABCDE'[j]}</span><span>${o}${shown?`<span class="why">${q.why[j]}</span>`:''}</span></button>`).join('')}</div>`;
   if (shown && q.tip) h += `<div class="tip"><b>À retenir :</b> ${q.tip}</div>`;
-  if (shown && ch !== q.a) h += NOAI ? `<div style="margin:0 16px 14px">${notesBox(q)}</div>` : qcmWhyBox(q);
+  if (shown && ch !== q.a) h += qcmWhyBox(q);
   if (shown) h += `<div class="reveal"><button class="x-btn" data-reset="${q.id}">Refaire la question</button></div>`;
  } else {
   h += ansBox(q);
   if (!exam) {
    const has = (S.ans[q.id]||'').trim(), open = OPEN[q.id] || mode === 'blanc-done' || S.ai[q.id];
-   h += NOAI ? (open ? '' : `<div class="reveal"><button class="x-btn pri" data-open="${q.id}">Voir la correction</button><span class="x-dim" style="font-size:14px;align-self:center">Compare avec ta réponse, puis note ce que tu retiens.</span></div>`) : `<div class="reveal"><button class="x-btn pri" data-correct="${q.id}" ${has && !BUSY[q.id] ? '' : 'disabled'}>${S.ai[q.id] ? 'Recorriger ma réponse' : 'Corriger ma réponse'}</button>${open ? '' : `<button class="x-btn" data-open="${q.id}">Voir la correction sans corriger</button>`}</div>`;
+   h += `<div class="reveal"><button class="x-btn pri" data-correct="${q.id}" ${has && !BUSY[q.id] ? '' : 'disabled'}>${S.ai[q.id] ? 'Recorriger ma réponse' : 'Corriger ma réponse'}</button>${open ? '' : `<button class="x-btn" data-open="${q.id}">Voir la correction sans corriger</button>`}</div>`;
    const ab = aiBox(q, pts); if (ab) h += `<div class="corr">${ab}</div>`;
    if (open) h += corrHTML(q) + `<div class="corr">${notesBox(q)}</div>`;
   }
@@ -573,7 +574,7 @@ function viewBlanc() {
  const b = S.blanc;
  if (!b) {
   side.innerHTML = hpToggle();
-  main.innerHTML = `<div class="examhead"><p>Conditions réelles : 2 heures, sans documents ni calculatrice.</p></div><p style="max-width:66ch">Choisis un examen. Les corrections sont cachées et les QCM ne sont pas corrigés pendant le chrono. Écris tes réponses directement dans les cases (elles sont enregistrées dans ton navigateur), puis clique sur <b>Rendre ma copie</b> : la correction détaillée de chaque question s’affiche et tu t’attribues tes points. Les questions du cours 7 sont retirées du barème.</p><div class="blancsel">${EXAMS.map(e=>`<button class="x-btn pri" data-blanc="${e.id}">Commencer l’examen ${e.year}<br><small style="font-weight:400">${+examTotals(e).tot.toFixed(1)} points · 2 h</small></button>`).join('')}</div>`;
+  main.innerHTML = `<div class="examhead"><p>Conditions réelles : 2 heures, sans documents ni calculatrice.</p></div><p style="max-width:66ch">Choisis un examen. Les corrections sont cachées et les QCM ne sont pas corrigés pendant le chrono. Écris tes réponses directement dans les cases (elles sont enregistrées), puis clique sur <b>Rendre ma copie</b> : Claude peut corriger toute ta copie et te proposer une note, avec la correction détaillée de chaque question. Les questions du cours 7 sont retirées du barème.</p><div class="blancsel">${EXAMS.map(e=>`<button class="x-btn pri" data-blanc="${e.id}">Commencer l’examen ${e.year}<br><small style="font-weight:400">${+examTotals(e).tot.toFixed(1)} points · 2 h</small></button>`).join('')}</div>`;
   return;
  }
  const exam = EXAMS.find(e => e.id === b.exam), {P, tot} = examTotals(exam);
@@ -586,7 +587,7 @@ function viewBlanc() {
   const got = qs.reduce((a,q) => a + (q.kind==='qcm' ? (S.qcm[q.id]===q.a ? 1 : 0) : (b.grades[q.id]||0) * P[q.id]), 0);
   const graded = qs.filter(q => q.kind!=='qcm').every(q => b.grades[q.id] !== undefined);
   const note = Math.round((1 + 5*got/tot) * 4) / 4;
-  main.innerHTML = `<div class="timer"><span class="t">${+got.toFixed(2)} / ${+tot.toFixed(1)}</span><span>${graded ? `Note estimée : <b>${note.toFixed(2)} / 6</b>` : 'Attribue-toi les points des questions ouvertes pour obtenir ta note.'} · temps : ${fmt(Math.min(b.end - b.start, 7200000))}</span><button class="x-btn" data-quit="1" style="margin-left:auto">Nouvel examen blanc</button><span class="x-dim" style="flex-basis:100%;font-size:14px">Compare chaque réponse avec la correction et attribue-toi les points avec Juste / Partiel / Faux.</span></div>` + exam.exercises.map(ex => exerciseHTML({...ex, qs: ex.qs.filter(q=>!q.hp)}, 'blanc-done', P)).join('');
+  main.innerHTML = `<div class="timer"><span class="t">${+got.toFixed(2)} / ${+tot.toFixed(1)}</span><span>${graded ? `Note estimée : <b>${note.toFixed(2)} / 6</b>` : 'Attribue-toi les points des questions ouvertes pour obtenir ta note.'} · temps : ${fmt(Math.min(b.end - b.start, 7200000))}</span><button class="x-btn pri" data-call="${exam.id}" style="margin-left:auto">Corriger toute ma copie avec Claude</button><button class="x-btn" data-quit="1">Nouvel examen blanc</button><span id="allst" class="x-dim" style="flex-basis:100%;font-size:14px">Claude corrige chaque réponse écrite et propose une note ; tu peux la changer avec les boutons Juste / Partiel / Faux.</span></div>` + exam.exercises.map(ex => exerciseHTML({...ex, qs: ex.qs.filter(q=>!q.hp)}, 'blanc-done', P)).join('');
  }
 }
 const fmt = ms => { const s = Math.max(0, Math.round(ms/1000)); return `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; };
@@ -614,7 +615,7 @@ function viewCarnet() {
  const items = carnetItems(), n = s => items.filter(({q}) => statusOf(q) === s).length;
  const shown = items.filter(({q}) => CF === 'all' || statusOf(q) === CF);
  const tot = items.length || 1;
- let h = `<div class="examhead"><p>Tout ce que tu as écrit : tes réponses, tes QCM ratés, la réponse attendue et tes notes perso. <span data-sync></span>.</p></div>`;
+ let h = `<div class="examhead"><p>Tout ce que tu as écrit et corrigé : tes réponses, pourquoi c’était faux, tes réponses corrigées, ta théorie personnalisée et tes notes. <span data-sync></span>.</p></div>`;
  h += `<div class="cstats"><div class="x-bar" style="height:38px">${[['juste','var(--ok)'],['partiel','var(--amb)'],['faux','var(--ko)'],['nc','#9aa0b4']].map(([k,c])=>n(k)?`<div style="width:${n(k)/tot*100}%;background:${c}">${n(k)}</div>`:'').join('') || '<div style="width:100%;background:#9aa0b4">vide</div>'}</div><p class="leg"><span><i style="background:var(--ok)"></i>juste ${n('juste')}</span><span><i style="background:var(--amb)"></i>partiel ${n('partiel')}</span><span><i style="background:var(--ko)"></i>faux ${n('faux')}</span><span><i style="background:#9aa0b4"></i>pas encore corrigé ${n('nc')}</span></p><div class="ctr"><button class="x-btn" data-copy="1">Copier mon carnet</button><span class="x-dim" id="cpst" style="font-size:14px"></span></div></div>`;
  if (!items.length) h += `<div class="empty">Ton carnet est vide. Écris une réponse dans une question d’examen (onglets 2024 et 2023, ou en examen blanc), puis clique sur « Corriger ma réponse » : la question, ta réponse et ta correction personnalisée apparaîtront ici.</div>`;
  h += shown.map(({q, e}) => {
@@ -627,7 +628,7 @@ function viewCarnet() {
    const r = S.qai[q.id]; if (r) c += `<div class="box b-ai"><h5>Pourquoi je me suis trompé</h5><p style="margin:0">${esc(r.pourquoi)}</p>${r.theorie?`<div class="aisec"><b class="bl">Théorie personnalisée</b><p class="pre" style="margin:4px 0 0">${esc(r.theorie)}</p></div>`:''}${r.a_retenir?`<div class="aisec"><b class="or">À retenir</b><p style="margin:4px 0 0">${esc(r.a_retenir)}</p></div>`:''}</div>`;
   } else {
    c += `<div class="box b-st"><h5>Ma réponse</h5><div class="pre">${esc(S.ans[q.id]||'') || '<span class="x-dim">vide</span>'}</div></div>`;
-   c += S.ai[q.id] ? aiBox(q, points(e)[q.id]) : (S.ans[q.id]||'').trim() && !NOAI ? `<div class="reveal" style="margin:0"><button class="x-btn pri" data-correct="${q.id}" ${BUSY[q.id]?'disabled':''}>${BUSY[q.id]?'Correction en cours…':'Corriger ma réponse'}</button></div>${AIERR[q.id]?`<p class="ko">${esc(AIERR[q.id])}</p>`:''}` : '';
+   c += S.ai[q.id] ? aiBox(q, points(e)[q.id]) : (S.ans[q.id]||'').trim() ? `<div class="reveal" style="margin:0"><button class="x-btn pri" data-correct="${q.id}" ${BUSY[q.id]?'disabled':''}>${BUSY[q.id]?'Correction en cours…':'Corriger ma réponse'}</button></div>${AIERR[q.id]?`<p class="ko">${esc(AIERR[q.id])}</p>`:''}` : '';
    c += `<details class="box b-an"><summary><b>Réponse attendue (corrigé vérifié)</b></summary><div style="margin-top:6px">${q.answer}</div></details>`;
   }
   c += notesBox(q) + '</div></article>';
@@ -670,7 +671,7 @@ function render() {
  flush(); sheet();
 }
 let PENDING = null;
-const HEADS = {e2024:['Examen 2024','Énoncés mot pour mot, réponse à écrire, corrigé détaillé.'], e2023:['Examen 2023','Énoncés mot pour mot, réponse à écrire, corrigé détaillé.'], blanc:['Examen blanc','2 heures, conditions réelles, puis correction détaillée.'], revoir:['À revoir','Les questions ratées et celles que tu as marquées.'], methodes:['Méthodes et formules','La fiche de la dernière heure.'], carnet:['Mon carnet','Tes réponses, tes QCM ratés et tes notes perso.']};
+const HEADS = {e2024:['Examen 2024','Énoncés mot pour mot, réponse à écrire, correction personnalisée par Claude.'], e2023:['Examen 2023','Énoncés mot pour mot, réponse à écrire, correction personnalisée par Claude.'], blanc:['Examen blanc','2 heures, conditions réelles, puis correction de toute ta copie.'], revoir:['À revoir','Les questions ratées et celles que tu as marquées.'], methodes:['Méthodes et formules','La fiche de la dernière heure.'], carnet:['Mon carnet','Tes réponses, tes erreurs, tes corrections et ta théorie personnalisée.']};
 function mount(container, route) {
  XR = route; const hd = document.querySelector('header.top'); if (hd) container.style.setProperty('--xtop', hd.offsetHeight + 'px');
  container.innerHTML = `<div class="xm"><div class="xm-head"><div><span class="eyebrow" style="--cc:var(--accent)">Anciens examens · janvier 2023 et 2024</span><h1>${HEADS[route][0]}</h1><p class="lede">${HEADS[route][1]} Le cours 7 est masqué (hors programme). <span data-sync></span>.</p></div><div class="sheet" aria-live="polite"><h2><span id="sheetTitle"></span><span class="x-score" id="sheetTot"></span></h2><div class="cells" id="cells"></div><p class="sub" id="sheetSub"></p></div></div><div class="xm-wrap"><aside class="x-side" id="side"></aside><div id="xmain"></div></div></div>`;
@@ -678,7 +679,7 @@ function mount(container, route) {
  render(); refreshSync();
  if (PENDING) { const id = PENDING; PENDING = null; setTimeout(() => document.getElementById(id)?.scrollIntoView(), 40); }
 }
-window.XEXAMS = {mount, routes: Object.keys(HEADS)};
+window.XEXAMS = {mount, routes: Object.keys(HEADS), api: {EXAMS, FIG, points, allQs, askJSON, plain, esc, corrHTML, flush, errMsg, label, CH}};
 
 /* ================= interactions ================= */
 const rerenderQ = id => {
