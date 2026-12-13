@@ -420,7 +420,7 @@ function qCard(q, mode, pts) {
  } else {
   h += ansBox(q);
   if (!exam) {
-   const has = (S.ans[q.id]||'').trim(), open = OPEN[q.id] || mode === 'blanc-done' || S.ai[q.id];
+   const has = (S.ans[q.id]||'').trim() || (window.XIMG && XIMG.has('ex:' + q.id)), open = OPEN[q.id] || mode === 'blanc-done' || S.ai[q.id];
    h += `<div class="reveal"><button class="x-btn pri" data-correct="${q.id}" ${has && !BUSY[q.id] ? '' : 'disabled'}>${S.ai[q.id] ? 'Recorriger ma réponse' : 'Corriger ma réponse'}</button>${open ? '' : `<button class="x-btn" data-open="${q.id}">Voir la correction sans corriger</button>`}</div>`;
    const ab = aiBox(q, pts); if (ab) h += `<div class="corr">${ab}</div>`;
    if (open) h += corrHTML(q) + `<div class="corr">${notesBox(q)}</div>`;
@@ -432,7 +432,7 @@ function qCard(q, mode, pts) {
 const VERD = {juste:['Juste','v-ok'], partiel:['Partiel','v-mid'], faux:['Faux','v-ko']};
 function ansBox(q) {
  const id = q.id, v = S.ans[id] || '', rows = Math.max(4, Math.min(16, v.split('\n').length + 2));
- return `<div class="ans"><label for="a-${id}">Ma réponse</label><textarea id="a-${id}" data-ans="${id}" rows="${rows}" placeholder="Écris ta réponse comme sur ta copie : calculs, tableau, justification en une phrase…">${esc(v)}</textarea><span class="savest" data-st="${id}">${v ? (SYNC==='compte' ? 'Enregistré sur ton compte' : 'Enregistré dans ce navigateur') : ''}</span></div>`;
+ return `<div class="ans"><label for="a-${id}">Ma réponse</label><textarea id="a-${id}" data-ans="${id}" rows="${rows}" placeholder="Écris ta réponse comme sur ta copie : calculs, tableau, justification en une phrase…">${esc(v)}</textarea>${window.XIMG ? XIMG.zone('ex:' + id) : ''}<span class="savest" data-st="${id}">${v ? (SYNC==='compte' ? 'Enregistré sur ton compte' : 'Enregistré dans ce navigateur') : ''}</span></div>`;
 }
 function aiBox(q, pts) {
  const id = q.id;
@@ -462,19 +462,21 @@ function qcmWhyBox(q) {
 }
 const plain = html => { const d = document.createElement('div'); d.innerHTML = String(html||'').replace(/<li>/g,'\n- ').replace(/<br\s*\/?>/g,'\n').replace(/<\/(p|div|pre|tr)>/g,'\n'); return d.textContent.replace(/\n{3,}/g,'\n\n').trim(); };
 const findQ = id => { for (const e of EXAMS) { const q = allQs(e).find(x => x.id === id); if (q) return {q, e}; } return {}; };
-async function askJSON(prompt) {
+async function askJSON(prompt, images) {
  await READY;
  if (!SAMPLE) throw {code:'none', message:'La correction par Claude ne fonctionne que sur la page publiée, ouverte depuis claude.ai. Compare ta réponse avec la correction ci-dessous.'};
  let out;
- try { out = await SAMPLE.json(prompt, {modelTier:'default'}); }
- catch(e) { if (e && (e.code === 'not_granted' || e.code === 'rate_limited')) throw e; const r = await SAMPLE(prompt, {modelTier:'default'}); const m = (r.text||'').match(/\{[\s\S]*\}/); out = JSON.parse(m ? m[0] : r.text); }
+ const opts = {modelTier:'default'};
+ if (images && images.length) { try { const L = SAMPLE.limits ? await SAMPLE.limits() : null; if (L && L.images) opts.images = images.slice(0, typeof L.images === 'number' ? L.images : 8); } catch(e) {} }
+ try { out = await SAMPLE.json(prompt, opts); }
+ catch(e) { if (e && (e.code === 'not_granted' || e.code === 'rate_limited')) throw e; const r = await SAMPLE(prompt, opts); const m = (r.text||'').match(/\{[\s\S]*\}/); out = JSON.parse(m ? m[0] : r.text); }
  if (typeof out === 'string') { const m = out.match(/\{[\s\S]*\}/); out = JSON.parse(m ? m[0] : out); }
  return out;
 }
 const errMsg = e => e && e.code === 'not_granted' ? 'Tu as refusé l’accès à Claude pour cette page. Recharge la page et accepte pour activer la correction personnalisée.' : e && e.code === 'rate_limited' ? 'Trop de corrections d’un coup : attends une minute puis réessaie.' : (e && e.message) || 'La correction n’a pas pu être générée. Réessaie dans un instant.';
 const today = () => new Date().toLocaleDateString('fr-CH', {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'});
 async function correct(id, quiet) {
- const {q, e} = findQ(id); if (!q) return; const ans = (S.ans[id]||'').trim(); if (!ans) return;
+ const {q, e} = findQ(id); if (!q) return; const ans = (S.ans[id]||'').trim(), IM = window.XIMG ? XIMG.blobs('ex:' + id) : []; if (!ans && !IM.length) return;
  const max = points(e)[id] || 0;
  BUSY[id] = true; delete AIERR[id]; OPEN[id] = true; if (!quiet) rerenderQ(id);
  const prompt = `Tu es le correcteur de l'examen « Internet et réseaux » (HEC Lausanne, Prof. Mathias Humbert ; références Kurose & Ross et Newman). Tu corriges la réponse d'un étudiant (Yanis) à une question d'un ancien examen (${e.year}). Sois exigeant mais bienveillant, précis et concret, en français, en le tutoyant. Base-toi sur le CORRIGÉ DE RÉFÉRENCE ci-dessous : il a été vérifié et, s'il signale une erreur du corrigé officiel, c'est la version vérifiée qui fait foi. Accepte une formulation différente si le fond est juste. À l'examen, chaque réponse doit être justifiée par une phrase courte : signale une justification manquante. Reste dans le cours.
@@ -492,8 +494,8 @@ ${q.official ? 'Note sur le corrigé officiel : ' + plain(q.official) + '\n' : '
 
 RÉPONSE DE L'ÉTUDIANT :
 <<<
-${ans}
->>>
+${ans || '(pas de texte)'}
+>>>${IM.length ? `\n+ ${IM.length} capture(s) d'écran jointe(s) (schéma, graphe ou calcul dessiné) : elles font partie de sa réponse, lis-les et corrige-les aussi.` : ''}
 
 Réponds UNIQUEMENT avec un objet JSON, sans texte autour, de la forme :
 {"verdict":"juste" | "partiel" | "faux",
@@ -506,7 +508,7 @@ Réponds UNIQUEMENT avec un objet JSON, sans texte autour, de la forme :
  "a_retenir": "une règle courte à retenir pour ne plus refaire l'erreur"}
 Si la réponse est entièrement juste, "erreurs" est vide et "theorie" approfondit le point clé.`;
  try {
-  const r = await askJSON(prompt);
+  const r = await askJSON(prompt, IM);
   const v = ['juste','partiel','faux'].includes(r.verdict) ? r.verdict : 'partiel';
   const pt = Math.max(0, Math.min(max || 1, +r.points || 0));
   S.ai[id] = {verdict: v, points: pt, max, resume: String(r.resume||''), bien: (r.bien||[]).map(String).slice(0,8), erreurs: (r.erreurs||[]).slice(0,8).map(x=>({ecrit:String(x.ecrit||''), probleme:String(x.probleme||''), correction:String(x.correction||'')})), reponse_corrigee: String(r.reponse_corrigee||''), theorie: String(r.theorie||''), a_retenir: String(r.a_retenir||''), forAns: S.ans[id]||'', date: today()};
@@ -710,6 +712,7 @@ document.addEventListener('click', e => {
  if (t.matches('.calc') && innerWidth <= 900) { const nx = t.nextElementSibling; if (nx && nx.classList.contains('inl')) { nx.remove(); t.classList.remove('act'); } else { const d = document.createElement('div'); d.className = 'inl'; d.innerHTML = ficheHTML(t); t.after(d); t.classList.add('act'); } }
 });
 document.addEventListener('change', e => { if (e.target.id === 'hpT') { S.hp = e.target.checked; pushState(); render(); } });
+document.addEventListener('ximg-change', e => { const k = e.detail || ''; if (!k.startsWith('ex:')) return; const id = k.slice(3); document.querySelectorAll(`[data-correct="${id}"]`).forEach(b => { if (!BUSY[id]) b.disabled = !((S.ans[id]||'').trim() || XIMG.has(k)); }); });
 document.addEventListener('input', e => { const t = e.target; const id = t.dataset.ans || t.dataset.notes || t.dataset.why; if (!id) return;
  const k = t.dataset.ans ? 'ans' : t.dataset.notes ? 'notes' : 'why';
  if (k === 'why') { S.ans[id] = t.value; } else S[k][id] = t.value;

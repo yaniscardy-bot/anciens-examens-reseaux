@@ -28,6 +28,8 @@ function push() { if (!DB) return; clearTimeout(TMR); TMR = setTimeout(() => { c
 /* ---------- helpers ---------- */
 const exOf = id => A().EXAMS.find(e => e.id === id);
 const qsOf = exam => A().allQs(exam).filter(q => !q.hp);
+const hasImg = id => !!(window.XIMG && XIMG.has('mk:' + id));
+const answered = (c, id) => !!((c.ans[id]||'').trim() || hasImg(id));
 const fmt = ms => { const s = Math.max(0, Math.round(ms/1000)); return `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; };
 const elapsed = c => (c.end || Date.now()) - c.start - (c.pausedMs || 0) - (c.paused ? (c.end || Date.now()) - c.paused : 0);
 const note6 = (got, tot) => Math.round((1 + 5 * got / tot) * 4) / 4;
@@ -39,7 +41,7 @@ function scoreOf(c, exam) {
   const P = A().points(exam); let got = 0, tot = 0, pending = 0; const per = {};
   qsOf(exam).forEach(q => { const max = P[q.id] || 0; tot += max; let g = 0;
     if (q.kind === 'qcm') g = c.qcm[q.id] === q.a ? max : 0;
-    else { const r = c.res[q.id]; if (r && r.pts != null) g = r.pts; else if ((c.ans[q.id]||'').trim()) pending++; }
+    else { const r = c.res[q.id]; if (r && r.pts != null) g = r.pts; else if (answered(c, q.id)) pending++; }
     got += g; const k = q.ex.n; per[k] = per[k] || {t: q.ex.title, got: 0, max: 0}; per[k].got += g; per[k].max += max; });
   return {got, tot, pending, per, note: note6(got, tot)};
 }
@@ -73,14 +75,14 @@ function qRun(q, c, pts) {
     h += `<div class="x-opts">${q.o.map((o, j) => `<button class="x-opt${ch === j ? ' picked' : ''}" data-mk-q="${q.id}" data-j="${j}" aria-pressed="${ch === j}"><span class="l">${'ABCDE'[j]}</span><span>${o}</span></button>`).join('')}</div>`;
   } else {
     const v = c.ans[q.id] || '', rows = Math.max(4, Math.min(16, v.split('\n').length + 2));
-    h += `<div class="ans"><label for="ma-${q.id}">Ma réponse</label><textarea id="ma-${q.id}" data-mk-ans="${q.id}" rows="${rows}" placeholder="Écris comme sur ta copie : calculs, tableau, justification…">${A_.esc(v)}</textarea></div>`;
+    h += `<div class="ans"><label for="ma-${q.id}">Ma réponse</label><textarea id="ma-${q.id}" data-mk-ans="${q.id}" rows="${rows}" placeholder="Écris comme sur ta copie : calculs, tableau, justification…">${A_.esc(v)}</textarea>${window.XIMG ? XIMG.zone('mk:' + q.id) : ''}</div>`;
   }
   return h + '</article>';
 }
 
 function viewRun() {
   const c = M.cur, total = DUR * c.exams.length;
-  const done = c.exams.reduce((a, id) => a + qsOf(exOf(id)).filter(q => q.kind === 'qcm' ? c.qcm[q.id] !== undefined : (c.ans[q.id]||'').trim()).length, 0);
+  const done = c.exams.reduce((a, id) => a + qsOf(exOf(id)).filter(q => q.kind === 'qcm' ? c.qcm[q.id] !== undefined : answered(c, q.id)).length, 0);
   const all = c.exams.reduce((a, id) => a + qsOf(exOf(id)).length, 0);
   let h = `<div class="timer mk-timer"><span class="t" id="mk-tm">${fmt(total - elapsed(c))}</span><span>${c.exams.map(id => 'Examen ' + exOf(id).year).join(' + ')} · <span id="mk-prog">${done} / ${all}</span> réponses</span><button class="x-btn" data-mk-pause="1" style="margin-left:auto">${c.paused ? '▶ Reprendre' : '⏸ Pause'}</button><button class="x-btn pri" data-mk-submit="1">Rendre ma copie</button><button class="x-btn" data-mk-quit="1">Abandonner</button></div>`;
   if (c.paused) { ROOT.innerHTML = h + `<div class="mk-pause"><b>⏸ En pause</b><p>Le chrono est arrêté et ta copie est cachée. Elle est enregistrée.</p><button class="x-btn pri" data-mk-pause="1">▶ Reprendre l’examen</button></div>`; return; }
@@ -114,7 +116,7 @@ function qResult(q, c, max) {
   const r = c.res[q.id];
   h += verdictChip(r, max) + `</div>`;
   h += `<details class="mk-en"><summary>Énoncé</summary><div class="enonce">${q.q}${q.fig && A_.FIG[q.fig] ? `<div class="fig">${A_.FIG[q.fig]()}</div>` : ''}</div></details>`;
-  h += `<div class="box b-st"><h5>Ma réponse</h5><div class="pre">${A_.esc(c.ans[q.id] || '') || '<span class="x-dim">vide</span>'}</div></div>`;
+  h += `<div class="box b-st"><h5>Ma réponse</h5><div class="pre">${A_.esc(c.ans[q.id] || '') || (hasImg(q.id) ? '' : '<span class="x-dim">vide</span>')}</div>${window.XIMG ? XIMG.view('mk:' + q.id) : ''}</div>`;
   if (r && r.v !== 'vide') {
     h += `<div class="box b-ai"><h5>Correction de ma copie</h5>${r.resume ? `<p>${A_.esc(r.resume)}</p>` : ''}`;
     if (r.err && r.err.length) h += `<ul>${r.err.map(x => `<li>${x.e ? `« ${A_.esc(x.e)} » : ` : ''}${A_.esc(x.p)}${x.c ? ` → <b>${A_.esc(x.c)}</b>` : ''}</li>`).join('')}</ul>`;
@@ -145,8 +147,8 @@ function viewResult() {
 
 /* ---------- correction ---------- */
 async function gradeOne(q, exam, max) {
-  const c = M.cur, A_ = A(), ans = (c.ans[q.id] || '').trim();
-  if (!ans) { c.res[q.id] = {v: 'vide', pts: 0}; return; }
+  const c = M.cur, A_ = A(), ans = (c.ans[q.id] || '').trim(), IM = window.XIMG ? XIMG.blobs('mk:' + q.id) : [];
+  if (!ans && !IM.length) { c.res[q.id] = {v: 'vide', pts: 0}; return; }
   const prompt = `Tu corriges la copie d'examen de Yanis (« Internet et réseaux », HEC Lausanne, Prof. Humbert, examen ${exam.year}) passé en conditions réelles. Note comme le professeur : exigeant, juste, au barème. Français, tutoiement, concis.
 
 QUESTION : ${A_.plain(q.q)}
@@ -159,12 +161,12 @@ ${q.official ? 'Note : ' + A_.plain(q.official) + '\n' : ''}Pièges : ${A_.plain
 
 RÉPONSE DE YANIS :
 <<<
-${ans}
->>>
+${ans || '(pas de texte)'}
+>>>${IM.length ? `\n+ ${IM.length} capture(s) d'écran jointe(s) (schéma, graphe ou calcul dessiné) : elles font partie de sa réponse, lis-les et note-les aussi.` : ''}
 
 Réponds UNIQUEMENT en JSON : {"verdict":"juste"|"partiel"|"faux","points":nombre entre 0 et ${+max.toFixed(2)} (multiples de 0,5 ou proportion du barème),"resume":"une phrase de bilan","erreurs":[{"ecrit":"citation courte de sa réponse ou vide","probleme":"ce qui ne va pas","correction":"ce qu'il fallait écrire"}],"a_retenir":"une règle courte"}`;
   try {
-    const r = await A_.askJSON(prompt);
+    const r = await A_.askJSON(prompt, IM);
     const v = ['juste','partiel','faux'].includes(r.verdict) ? r.verdict : 'partiel';
     c.res[q.id] = {v, pts: Math.max(0, Math.min(max, +r.points || 0)), resume: String(r.resume || ''), err: (r.erreurs || []).slice(0, 6).map(x => ({e: String(x.ecrit || ''), p: String(x.probleme || ''), c: String(x.correction || '')})), ret: String(r.a_retenir || '')};
   } catch(e) { throw e; }
@@ -193,7 +195,7 @@ function submit() {
   const c = M.cur; if (!c || c.done) return;
   if (c.paused) { c.pausedMs = (c.pausedMs || 0) + Date.now() - c.paused; c.paused = 0; } c.done = true; c.end = Date.now(); c.date = today(); finalize(); save(); window.scrollTo(0, 0); gradeAll();
 }
-function start(ids) { M.cur = {exams: ids, start: Date.now(), done: false, ans: {}, qcm: {}, res: {}}; save(); render(); window.scrollTo(0, 0); }
+function start(ids) { if (window.XIMG) XIMG.clear('mk:'); M.cur = {exams: ids, start: Date.now(), done: false, ans: {}, qcm: {}, res: {}}; save(); render(); window.scrollTo(0, 0); }
 
 /* ---------- interactions ---------- */
 document.addEventListener('click', e => {
@@ -202,7 +204,7 @@ document.addEventListener('click', e => {
   if (d.mkStart) return start(d.mkStart.split(','));
   if (d.mkAgain) { if (GRADING) return; return start(d.mkAgain.split(',')); }
   if (d.mkHome) { if (GRADING) return; M.cur = null; save(); render(); window.scrollTo(0, 0); return; }
-  if (d.mkQuit) { if (!confirmQuit(t)) return; M.cur = null; save(); render(); return; }
+  if (d.mkQuit) { if (!confirmQuit(t)) return; if (window.XIMG) XIMG.clear('mk:'); M.cur = null; save(); render(); return; }
   if (d.mkSubmit) { if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Sûr ? Clique encore pour rendre'; setTimeout(() => { if (t.isConnected) { t.dataset.sure = ''; t.textContent = 'Rendre ma copie'; } }, 4000); return; } return submit(); }
   if (d.mkQ) { const c = M.cur; c.qcm[d.mkQ] = +d.j; save(); t.parentElement.querySelectorAll('.x-opt').forEach(b => { const on = b === t; b.classList.toggle('picked', on); b.setAttribute('aria-pressed', on); }); prog(); return; }
   if (d.mkPause) { const c = M.cur; if (!c || c.done) return; if (c.paused) { c.pausedMs = (c.pausedMs || 0) + Date.now() - c.paused; c.paused = 0; } else c.paused = Date.now(); save(); const y = scrollY; render(); scrollTo(0, c.paused ? 0 : y); return; }
@@ -212,8 +214,9 @@ document.addEventListener('click', e => {
   if (d.mkJump) { e.preventDefault(); document.getElementById(d.mkJump)?.scrollIntoView({behavior: 'smooth'}); return; }
 });
 function confirmQuit(t) { if (t.dataset.sure === '1') return true; t.dataset.sure = '1'; t.textContent = 'Sûr ? Ta copie sera effacée'; setTimeout(() => { if (t.isConnected) { t.dataset.sure = ''; t.textContent = 'Abandonner'; } }, 4000); return false; }
-function prog() { const c = M.cur, el = document.getElementById('mk-prog'); if (!el || !c) return; const n = c.exams.reduce((a, id) => a + qsOf(exOf(id)).filter(q => q.kind === 'qcm' ? c.qcm[q.id] !== undefined : (c.ans[q.id]||'').trim()).length, 0); el.textContent = el.textContent.replace(/^\d+/, n); }
+function prog() { const c = M.cur, el = document.getElementById('mk-prog'); if (!el || !c) return; const n = c.exams.reduce((a, id) => a + qsOf(exOf(id)).filter(q => q.kind === 'qcm' ? c.qcm[q.id] !== undefined : answered(c, q.id)).length, 0); el.textContent = el.textContent.replace(/^\d+/, n); }
 let ITMR = null;
+document.addEventListener('ximg-change', e => { if (String(e.detail).startsWith('mk:')) prog(); });
 document.addEventListener('input', e => {
   const t = e.target; if (!ROOT || !ROOT.contains(t) || !t.dataset.mkAns || !M.cur) return;
   M.cur.ans[t.dataset.mkAns] = t.value; try { localStorage.setItem(KEY, JSON.stringify(M)); } catch(err) {}
